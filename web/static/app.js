@@ -1,6 +1,9 @@
 const API = '/api';
 const state = {
-  userId: 'demo-user',
+  userId: null,
+  username: '',
+  authMode: 'login',
+  authError: '',
   bootstrap: null,
   settings: null,
   selectedIngredients: new Set(),
@@ -23,7 +26,12 @@ const state = {
 
 const root = document.querySelector('#app');
 
-document.querySelector('.topbar').addEventListener('click', (event) => {
+document.querySelector('.topbar').addEventListener('click', async (event) => {
+  const logout = event.target.closest('[data-action="logout"]');
+  if (logout) {
+    await logoutUser();
+    return;
+  }
   const button = event.target.closest('[data-nav="settings"]');
   if (!button) return;
   state.page = 'settings';
@@ -66,6 +74,56 @@ function toast(message) {
   clearTimeout(state.toastTimer);
   state.toastTimer = setTimeout(() => element.classList.remove('show'), 2300);
 }
+
+function renderLogin() {
+  const registering = state.authMode === 'register';
+  root.innerHTML = `
+    <section class="auth-page">
+      <div class="auth-intro">
+        <span class="auth-illustration" aria-hidden="true">🍲</span>
+        <div class="eyebrow">菜就多煉 · 個人食譜管家</div>
+        <h1>${registering ? '建立你的下廚帳號' : '登入，開始找今晚的菜'}</h1>
+        <p>收藏、口味偏好和常用器具，會跟著你的帳號保存。</p>
+      </div>
+      <form class="auth-card" id="auth-form" autocomplete="on">
+        <div class="auth-card-heading"><span class="eyebrow">${registering ? 'CREATE ACCOUNT' : 'WELCOME BACK'}</span><h2>${registering ? '建立帳號' : '歡迎回來'}</h2><p>使用帳號和密碼${registering ? '開始使用' : '登入'}</p></div>
+        <label class="auth-label" for="auth-username">帳號</label>
+        <input class="auth-input" id="auth-username" name="username" type="text" minlength="3" maxlength="32" pattern="[A-Za-z0-9_.-]+" autocomplete="username" placeholder="3–32 字元，可用英文、數字、. _ -" required>
+        <label class="auth-label" for="auth-password">密碼</label>
+        <input class="auth-input" id="auth-password" name="password" type="password" minlength="${registering ? 10 : 1}" maxlength="128" autocomplete="${registering ? 'new-password' : 'current-password'}" placeholder="${registering ? '至少 10 個字元' : '輸入密碼'}" required>
+        ${state.authError ? `<p class="auth-error" role="alert">${escapeHtml(state.authError)}</p>` : ''}
+        <button class="primary-button auth-submit" type="submit">${registering ? '建立帳號並登入' : '登入'} <span aria-hidden="true">→</span></button>
+        <button class="auth-switch" data-action="toggle-auth" type="button">${registering ? '已經有帳號？登入' : '還沒有帳號？建立帳號'}</button>
+        <p class="auth-note">帳號資料保存在這台電腦，密碼以雜湊方式保存。此版本尚未提供忘記密碼功能。</p>
+      </form>
+    </section>
+  `;
+}
+
+root.addEventListener('submit', async (event) => {
+  if (event.target.id !== 'auth-form') return;
+  event.preventDefault();
+  const form = event.target;
+  const submitButton = form.querySelector('[type="submit"]');
+  submitButton.disabled = true;
+  state.authError = '';
+  const formData = new FormData(form);
+  try {
+    await api(state.authMode === 'register' ? '/register' : '/login', {
+      method: 'POST',
+      body: JSON.stringify({ username: formData.get('username'), password: formData.get('password') }),
+    });
+    const session = await api('/session');
+    if (!session.authenticated) throw new Error('登入狀態無法確認，請再試一次。');
+    state.userId = session.user.id;
+    state.username = session.user.username;
+    state.authError = '';
+    await loadUserData();
+  } catch (error) {
+    state.authError = error.message;
+    render();
+  }
+});
 
 function setNav() {
   const activePage = state.page === 'detail'
@@ -347,6 +405,14 @@ function renderDetail() {
 }
 
 function render() {
+  if (!state.userId) {
+    document.body.classList.add('auth-screen');
+    document.querySelector('.active-user').textContent = '';
+    renderLogin();
+    return;
+  }
+  document.body.classList.remove('auth-screen');
+  document.querySelector('.active-user').textContent = state.username;
   setNav();
   if (!state.bootstrap) return;
   if (state.page === 'search') renderSearch();
@@ -358,16 +424,16 @@ function render() {
 
 async function refreshFavorites() {
   const [favorites, folders] = await Promise.all([
-    api(`/favorites?user_id=${encodeURIComponent(state.userId)}`),
-    api(`/folders?user_id=${encodeURIComponent(state.userId)}`),
+    api('/favorites'),
+    api('/folders'),
   ]);
   state.favorites = favorites.favorites;
   state.folders = folders.folders;
 }
 
-async function boot() {
+async function loadUserData() {
   try {
-    const data = await api(`/bootstrap?user_id=${encodeURIComponent(state.userId)}`);
+    const data = await api('/bootstrap');
     state.bootstrap = data;
     state.settings = { ...data.settings, equipment_ids: data.equipment_ids };
     state.servings = data.settings.default_servings;
@@ -378,13 +444,57 @@ async function boot() {
   }
 }
 
+async function boot() {
+  try {
+    const session = await api('/session');
+    if (!session.authenticated) {
+      state.userId = null;
+      render();
+      return;
+    }
+    state.userId = session.user.id;
+    state.username = session.user.username;
+    await loadUserData();
+  } catch (error) {
+    root.innerHTML = `<div class="error-card">無法連線：${escapeHtml(error.message)}<br><br>請在專案根目錄執行 <code>python web/server.py</code> 後重新整理。</div>`;
+  }
+}
+
+async function logoutUser() {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 5000);
+  const request = api('/logout', {
+    method: 'POST',
+    body: '{}',
+    signal: controller.signal,
+  });
+
+  state.userId = null;
+  state.username = '';
+  state.bootstrap = null;
+  state.settings = null;
+  state.favorites = [];
+  state.folders = [];
+  state.results = [];
+  state.detail = null;
+  state.page = 'search';
+  render();
+
+  try {
+    await request;
+  } catch {
+    toast('已退出目前畫面，但伺服器未確認登出；請檢查連線後重新整理。');
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 async function runSearch() {
   try {
     root.innerHTML = '<div class="loading-card"><span class="loading-dot"></span>正在比對資料庫食譜…</div>';
     const payload = await api('/match', {
       method: 'POST',
       body: JSON.stringify({
-        user_id: state.userId,
         ingredient_ids: [...state.selectedIngredients],
         seasoning_ids: [...state.selectedSeasonings],
         cuisine_filter: state.cuisine,
@@ -405,7 +515,7 @@ async function runSearch() {
 
 async function openRecipe(slug, source = 'search') {
   try {
-    const body = { slug, user_id: state.userId, servings: state.servings };
+    const body = { slug, servings: state.servings };
     if (source === 'search' && state.results.length) {
       body.ingredient_ids = [...state.selectedIngredients];
       body.seasoning_ids = [...state.selectedSeasonings];
@@ -426,10 +536,10 @@ async function toggleFavorite(slug) {
   const saved = currentFavoriteSlugs().has(slug);
   try {
     if (saved) {
-      await api(`/favorites/${encodeURIComponent(slug)}?user_id=${encodeURIComponent(state.userId)}`, { method: 'DELETE' });
+      await api(`/favorites/${encodeURIComponent(slug)}`, { method: 'DELETE' });
       toast('已從收藏移除');
     } else {
-      await api('/favorites', { method: 'POST', body: JSON.stringify({ user_id: state.userId, recipe_slug: slug, folder_id: null }) });
+      await api('/favorites', { method: 'POST', body: JSON.stringify({ recipe_slug: slug, folder_id: null }) });
       toast('已收藏到未分類');
     }
     await refreshFavorites();
@@ -443,7 +553,7 @@ async function moveFavorite(slug, folderValue) {
   try {
     await api('/favorites', {
       method: 'PUT',
-      body: JSON.stringify({ user_id: state.userId, recipe_slug: slug, folder_id: folderValue ? Number(folderValue) : null }),
+      body: JSON.stringify({ recipe_slug: slug, folder_id: folderValue ? Number(folderValue) : null }),
     });
     await refreshFavorites();
     render();
@@ -552,7 +662,12 @@ root.addEventListener('click', async (event) => {
   }
   const action = event.target.closest('[data-action]')?.dataset.action;
   if (!action) return;
-  if (action === 'run-search') await runSearch();
+  if (action === 'toggle-auth') {
+    state.authMode = state.authMode === 'login' ? 'register' : 'login';
+    state.authError = '';
+    render();
+  }
+  else if (action === 'run-search') await runSearch();
   else if (action === 'back-search') { state.page = 'search'; render(); }
   else if (action === 'detail-back') { state.page = state.previousPage; render(); }
   else if (action === 'clear-ingredients') { state.selectedIngredients.clear(); renderSearch(); }
@@ -586,7 +701,6 @@ async function saveSettings() {
     await api('/settings', {
       method: 'PUT',
       body: JSON.stringify({
-        user_id: state.userId,
         taste_level: state.settings.taste_level,
         eats_spicy: state.settings.eats_spicy,
         default_servings: state.settings.default_servings,
@@ -605,7 +719,7 @@ async function addFolder() {
   const name = window.prompt('請輸入新的收藏資料夾名稱');
   if (!name) return;
   try {
-    await api('/folders', { method: 'POST', body: JSON.stringify({ user_id: state.userId, name }) });
+    await api('/folders', { method: 'POST', body: JSON.stringify({ name }) });
     await refreshFavorites();
     renderFavorites();
     toast('收藏資料夾已建立');

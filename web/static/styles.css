@@ -30,6 +30,30 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 
 .app-shell { width: min(100%, 560px); min-height: 100vh; margin: 0 auto; background: var(--cream); display: flex; flex-direction: column; box-shadow: 0 0 70px rgba(95, 68, 22, .10); position: relative; }
 .topbar { height: 76px; padding: 13px 22px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(237, 218, 164, .55); background: rgba(255, 248, 223, .95); position: sticky; top: 0; z-index: 10; }
+.topbar-actions { display: flex; align-items: center; gap: 9px; }
+.active-user { color: var(--muted); font-size: 11px; max-width: 125px; overflow: hidden; text-overflow: ellipsis; }
+.logout-button { border: 1px solid var(--line); border-radius: 999px; background: var(--paper); padding: 7px 11px; color: var(--gold-dark); font-size: 11px; cursor: pointer; }
+.auth-screen .settings-shortcut, .auth-screen .logout-button, .auth-screen .active-user, .auth-screen .bottom-nav { display: none; }
+.auth-page { min-height: calc(100vh - 77px); display: grid; align-content: center; gap: 22px; padding: 32px 4px; }
+.auth-intro { text-align: center; padding: 0 12px; }
+.auth-illustration { display: grid; place-items: center; width: 72px; height: 72px; margin: 0 auto 15px; border-radius: 24px 24px 24px 6px; background: linear-gradient(145deg, #ffe88f, #f5ca48); font-size: 37px; box-shadow: 0 10px 24px rgba(182, 131, 26, .16); }
+.auth-intro .eyebrow { color: var(--gold-dark); font-size: 10px; letter-spacing: .12em; font-weight: 800; }
+.auth-intro h1 { max-width: 360px; margin: 8px auto 7px; font-size: clamp(23px, 6vw, 30px); line-height: 1.35; }
+.auth-intro p { max-width: 330px; margin: 0 auto; color: var(--muted); font-size: 12px; line-height: 1.7; }
+.auth-card { width: min(100%, 400px); margin: 0 auto; padding: 24px; border: 1px solid var(--line); border-radius: 22px; background: rgba(255, 253, 245, .94); box-shadow: var(--shadow); }
+.auth-card-heading { margin-bottom: 19px; }
+.auth-card-heading .eyebrow { color: var(--gold-dark); font-size: 9px; font-weight: 800; letter-spacing: .12em; }
+.auth-card-heading h2 { margin: 5px 0 2px; font-size: 20px; }
+.auth-card-heading p { margin: 0; color: var(--muted); font-size: 11px; }
+.auth-label { display: block; margin: 13px 0 6px; color: #5e5038; font-size: 11px; font-weight: 700; }
+.auth-input { width: 100%; border: 1px solid #e5d9b8; border-radius: 11px; background: #fff; padding: 12px 13px; color: var(--brown); font-size: 13px; }
+.auth-input::placeholder { color: #b0a58e; font-size: 11px; }
+.auth-input:focus { border-color: #d8ac35; outline: 3px solid rgba(244, 198, 65, .18); }
+.auth-submit { display: flex; justify-content: center; gap: 10px; margin-top: 20px; }
+.auth-switch { display: block; margin: 13px auto 0; border: 0; background: none; color: var(--gold-dark); font-size: 11px; font-weight: 700; cursor: pointer; }
+.auth-note { margin: 17px 0 0; color: var(--muted); text-align: center; font-size: 10px; line-height: 1.6; }
+.auth-error { margin: 10px 0 0; color: #a3452d; font-size: 11px; line-height: 1.6; }
+.auth-submit:disabled { cursor: wait; opacity: .7; }
 .brand { text-decoration: none; color: inherit; display: flex; align-items: center; gap: 11px; }
 .brand-mark { display: grid; place-items: center; width: 40px; height: 40px; background: var(--gold); border-radius: 14px 14px 14px 3px; color: #68430b; font-weight: 800; box-shadow: inset 0 -3px 0 rgba(143, 92, 7, .12); }
 .brand strong { display: block; font-size: 17px; letter-spacing: .04em; }

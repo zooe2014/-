@@ -8,7 +8,9 @@ tmp/
 # SQLite temporary journal files (keep the seeded database itself in Git)
 *.sqlite3-shm
 *.sqlite3-wal
+*.sqlite3-journal
 *.db-journal
+/data/auth.sqlite3
 
 # Common desktop noise
 .DS_Store

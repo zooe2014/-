@@ -6,8 +6,8 @@
     <meta name="theme-color" content="#fff8df">
     <meta name="description" content="依照現有食材、調味料與器具，找出適合下廚的食譜。">
     <title>菜就多煉｜今天想煮什麼？</title>
-    <link rel="stylesheet" href="/styles.css">
-    <script src="/app.js" defer></script>
+  <link rel="stylesheet" href="/styles.css?v=logout-responsive-1">
+  <script src="/app.js?v=logout-responsive-1" defer></script>
   </head>
   <body>
     <div class="ambient ambient-left" aria-hidden="true"></div>
@@ -18,7 +18,11 @@
           <span class="brand-mark" aria-hidden="true">菜</span>
           <span><strong>菜就多煉</strong><small>把冰箱裡的食材變成一餐</small></span>
         </a>
-        <button class="icon-button settings-shortcut" data-nav="settings" aria-label="個人設定" title="個人設定">⚙</button>
+        <div class="topbar-actions">
+          <span class="active-user" aria-live="polite"></span>
+          <button class="logout-button" data-action="logout" type="button">登出</button>
+          <button class="icon-button settings-shortcut" data-nav="settings" aria-label="個人設定" title="個人設定">⚙</button>
+        </div>
       </header>
 
       <div id="app" class="app-content" aria-live="polite">

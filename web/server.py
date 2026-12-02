@@ -6,6 +6,9 @@ import json
 import os
 import sqlite3
 import sys
+import time
+from uuid import uuid4
+from http.cookies import CookieError, SimpleCookie
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlsplit
@@ -14,9 +17,12 @@ from urllib.parse import parse_qs, unquote, urlsplit
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 STATIC_ROOT = Path(__file__).with_name("static")
 DATABASE_PATH = PROJECT_ROOT / "data" / "菜就多煉.sqlite3"
-DEFAULT_USER_ID = "demo-user"
+AUTH_DATABASE_PATH = PROJECT_ROOT / "data" / "auth.sqlite3"
+SESSION_COOKIE = "recipe_session"
+SESSION_TTL_SECONDS = 7 * 24 * 60 * 60
 sys.path.insert(0, str(PROJECT_ROOT))
 
+from web.auth import hash_password, hash_session_token, new_session_token, normalize_username, validate_password, verify_password  # noqa: E402
 from database.recipe_matcher import RecipeMatcher  # noqa: E402
 
 
@@ -27,9 +33,36 @@ def connect_db() -> sqlite3.Connection:
     return connection
 
 
+def connect_auth_db() -> sqlite3.Connection:
+    connection = sqlite3.connect(AUTH_DATABASE_PATH)
+    connection.row_factory = sqlite3.Row
+    connection.execute("PRAGMA foreign_keys = ON")
+    return connection
+
+
 def require_user(connection: sqlite3.Connection, user_id: str) -> None:
     if connection.execute("SELECT 1 FROM users WHERE id = ?", (user_id,)).fetchone() is None:
         raise ValueError(f"找不到使用者：{user_id}")
+
+
+def ensure_auth_schema() -> None:
+    """Create a private, git-ignored database for account credentials/sessions."""
+    AUTH_DATABASE_PATH.parent.mkdir(parents=True, exist_ok=True)
+    with connect_auth_db() as connection:
+        connection.execute("""CREATE TABLE IF NOT EXISTS accounts (
+            user_id TEXT PRIMARY KEY,
+            username TEXT NOT NULL COLLATE NOCASE UNIQUE,
+            password_salt TEXT NOT NULL,
+            password_hash TEXT NOT NULL,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )""")
+        connection.execute("""CREATE TABLE IF NOT EXISTS login_sessions (
+            token_hash TEXT PRIMARY KEY,
+            user_id TEXT NOT NULL REFERENCES accounts(user_id) ON DELETE CASCADE,
+            expires_at INTEGER NOT NULL,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )""")
+        connection.execute("CREATE INDEX IF NOT EXISTS idx_login_sessions_expiry ON login_sessions(expires_at)")
 
 
 class RecipeHandler(SimpleHTTPRequestHandler):
@@ -41,12 +74,14 @@ class RecipeHandler(SimpleHTTPRequestHandler):
         if args and str(args[1]).startswith("5"):
             super().log_message(format, *args)
 
-    def send_json(self, payload: object, status: int = 200) -> None:
+    def send_json(self, payload: object, status: int = 200, headers: dict[str, str] | None = None) -> None:
         data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(data)))
         self.send_header("Cache-Control", "no-store")
+        for name, value in (headers or {}).items():
+            self.send_header(name, value)
         self.end_headers()
         self.wfile.write(data)
 
@@ -60,35 +95,154 @@ class RecipeHandler(SimpleHTTPRequestHandler):
             raise ValueError("請求內容格式錯誤")
         return body
 
-    @staticmethod
-    def get_user(query: dict[str, list[str]]) -> str:
-        return query.get("user_id", [DEFAULT_USER_ID])[0]
+    def authenticated_user_id(self) -> str | None:
+        cookie = SimpleCookie()
+        try:
+            cookie.load(self.headers.get("Cookie", ""))
+            token = cookie[SESSION_COOKIE].value
+        except (CookieError, KeyError, TypeError):
+            return None
+        if not token or len(token) > 128:
+            return None
+        with connect_auth_db() as connection:
+            connection.execute("DELETE FROM login_sessions WHERE expires_at <= ?", (int(time.time()),))
+            row = connection.execute(
+                "SELECT user_id FROM login_sessions WHERE token_hash=? AND expires_at>?",
+                (hash_session_token(token), int(time.time())),
+            ).fetchone()
+        return str(row[0]) if row else None
+
+    def get_session(self) -> None:
+        user_id = self.authenticated_user_id()
+        if user_id is None:
+            self.send_json({"authenticated": False})
+            return
+        with connect_auth_db() as connection:
+            row = connection.execute("SELECT user_id, username FROM accounts WHERE user_id=?", (user_id,)).fetchone()
+        if row is None:
+            self.send_json({"authenticated": False})
+            return
+        self.send_json({"authenticated": True, "user": {"id": row["user_id"], "username": row["username"]}})
+
+    def start_session(self, user_id: str) -> None:
+        token = new_session_token()
+        now = int(time.time())
+        with connect_auth_db() as connection:
+            connection.execute("DELETE FROM login_sessions WHERE expires_at <= ?", (now,))
+            connection.execute(
+                "INSERT INTO login_sessions(token_hash,user_id,expires_at) VALUES(?,?,?)",
+                (hash_session_token(token), user_id, now + SESSION_TTL_SECONDS),
+            )
+        secure = "; Secure" if self.headers.get("X-Forwarded-Proto", "").lower() == "https" else ""
+        cookie = f"{SESSION_COOKIE}={token}; Path=/; HttpOnly; SameSite=Strict; Max-Age={SESSION_TTL_SECONDS}{secure}"
+        self.send_json({"authenticated": True}, headers={"Set-Cookie": cookie})
+
+    def post_auth(self, body: dict[str, object], *, register: bool) -> None:
+        username = normalize_username(body.get("username"))
+        raw_password = body.get("password")
+        if register:
+            password = validate_password(raw_password)
+        else:
+            if not isinstance(raw_password, str) or not raw_password or len(raw_password) > 128:
+                raise ValueError("帳號或密碼不正確")
+            password = raw_password
+
+        if register:
+            salt, password_hash = hash_password(password)
+            with connect_auth_db() as connection:
+                if connection.execute("SELECT 1 FROM accounts WHERE username=?", (username,)).fetchone():
+                    raise ValueError("這個帳號已被使用")
+                has_registered_accounts = connection.execute("SELECT 1 FROM accounts LIMIT 1").fetchone() is not None
+            if has_registered_accounts:
+                user_id = str(uuid4())
+            else:
+                with connect_db() as connection:
+                    legacy_profile = connection.execute("SELECT id FROM users WHERE id='demo-user'").fetchone()
+                user_id = str(legacy_profile[0]) if legacy_profile else str(uuid4())
+            account_inserted = False
+            try:
+                with connect_auth_db() as connection:
+                    connection.execute(
+                        "INSERT INTO accounts(user_id,username,password_salt,password_hash) VALUES(?,?,?,?)",
+                        (user_id, username, salt, password_hash),
+                    )
+                account_inserted = True
+                with connect_db() as connection:
+                    connection.execute(
+                        "INSERT OR IGNORE INTO users(id,display_name) VALUES(?,?)", (user_id, "食譜使用者")
+                    )
+            except sqlite3.IntegrityError:
+                if account_inserted:
+                    with connect_auth_db() as connection:
+                        connection.execute("DELETE FROM accounts WHERE user_id=?", (user_id,))
+                raise ValueError("這個帳號已被使用") from None
+        else:
+            with connect_auth_db() as connection:
+                row = connection.execute(
+                    "SELECT user_id,password_salt,password_hash FROM accounts WHERE username=? COLLATE NOCASE",
+                    (username,),
+                ).fetchone()
+            if row is None or not verify_password(password, row["password_salt"], row["password_hash"]):
+                raise ValueError("帳號或密碼不正確")
+            user_id = str(row["user_id"])
+            with connect_db() as connection:
+                if connection.execute("SELECT 1 FROM users WHERE id=?", (user_id,)).fetchone() is None:
+                    raise ValueError("這個帳號已被使用")
+        self.start_session(user_id)
+
+    def logout(self) -> None:
+        user_id = self.authenticated_user_id()
+        if user_id is not None:
+            cookie = SimpleCookie()
+            cookie.load(self.headers.get("Cookie", ""))
+            token = cookie[SESSION_COOKIE].value
+            with connect_auth_db() as connection:
+                connection.execute("DELETE FROM login_sessions WHERE token_hash=?", (hash_session_token(token),))
+        secure = "; Secure" if self.headers.get("X-Forwarded-Proto", "").lower() == "https" else ""
+        clear_cookie = f"{SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0{secure}"
+        self.send_json({"logged_out": True}, headers={"Set-Cookie": clear_cookie})
 
     def do_GET(self) -> None:
         parsed = urlsplit(self.path)
         path = unquote(parsed.path)
         query = parse_qs(parsed.query)
-        if path == "/api/bootstrap":
-            self.get_bootstrap(self.get_user(query))
-        elif path == "/api/favorites":
-            self.get_favorites(self.get_user(query), query.get("folder_id", [None])[0])
-        elif path == "/api/folders":
-            self.get_folders(self.get_user(query))
-        else:
+        if path == "/api/session":
+            self.get_session()
+            return
+        if not path.startswith("/api/"):
             super().do_GET()
+            return
+        user_id = self.authenticated_user_id()
+        if user_id is None:
+            self.send_json({"error": "請先登入"}, 401)
+        elif path == "/api/bootstrap":
+            self.get_bootstrap(user_id)
+        elif path == "/api/favorites":
+            self.get_favorites(user_id, query.get("folder_id", [None])[0])
+        elif path == "/api/folders":
+            self.get_folders(user_id)
+        else:
+            self.send_json({"error": "找不到這個 API"}, 404)
 
     def do_POST(self) -> None:
         path = unquote(urlsplit(self.path).path)
         try:
+            if path == "/api/logout":
+                self.logout()
+                return
             body = self.read_json()
-            if path == "/api/match":
-                self.post_match(body)
+            if path in {"/api/login", "/api/register"}:
+                self.post_auth(body, register=path == "/api/register")
+            elif (user_id := self.authenticated_user_id()) is None:
+                self.send_json({"error": "請先登入"}, 401)
+            elif path == "/api/match":
+                self.post_match(body, user_id)
             elif path == "/api/recipe-detail":
-                self.post_recipe_detail(body)
+                self.post_recipe_detail(body, user_id)
             elif path == "/api/favorites":
-                self.post_favorite(body)
+                self.post_favorite(body, user_id)
             elif path == "/api/folders":
-                self.post_folder(body)
+                self.post_folder(body, user_id)
             else:
                 self.send_json({"error": "找不到這個 API"}, 404)
         except (ValueError, TypeError, KeyError, json.JSONDecodeError) as error:
@@ -101,11 +255,15 @@ class RecipeHandler(SimpleHTTPRequestHandler):
     def do_PUT(self) -> None:
         path = unquote(urlsplit(self.path).path)
         try:
+            user_id = self.authenticated_user_id()
+            if user_id is None:
+                self.send_json({"error": "請先登入"}, 401)
+                return
             body = self.read_json()
             if path == "/api/settings":
-                self.put_settings(body)
+                self.put_settings(body, user_id)
             elif path == "/api/favorites":
-                self.post_favorite(body)
+                self.post_favorite(body, user_id)
             else:
                 self.send_json({"error": "找不到這個 API"}, 404)
         except (ValueError, TypeError, KeyError, json.JSONDecodeError) as error:
@@ -117,9 +275,11 @@ class RecipeHandler(SimpleHTTPRequestHandler):
 
     def do_DELETE(self) -> None:
         path = unquote(urlsplit(self.path).path)
-        query = parse_qs(urlsplit(self.path).query)
-        user_id = self.get_user(query)
         try:
+            user_id = self.authenticated_user_id()
+            if user_id is None:
+                self.send_json({"error": "請先登入"}, 401)
+                return
             if path.startswith("/api/favorites/"):
                 self.delete_favorite(path.rsplit("/", 1)[-1], user_id)
             elif path.startswith("/api/folders/"):
@@ -165,8 +325,7 @@ class RecipeHandler(SimpleHTTPRequestHandler):
             }
         self.send_json(payload)
 
-    def put_settings(self, body: dict[str, object]) -> None:
-        user_id = str(body.get("user_id", DEFAULT_USER_ID))
+    def put_settings(self, body: dict[str, object], user_id: str) -> None:
         taste_level = body.get("taste_level")
         eats_spicy = body.get("eats_spicy")
         servings = body.get("default_servings", 2)
@@ -196,8 +355,7 @@ class RecipeHandler(SimpleHTTPRequestHandler):
             )
         self.send_json({"saved": True})
 
-    def post_match(self, body: dict[str, object]) -> None:
-        user_id = str(body.get("user_id", DEFAULT_USER_ID))
+    def post_match(self, body: dict[str, object], user_id: str) -> None:
         ingredient_ids = body.get("ingredient_ids", [])
         seasoning_ids = body.get("seasoning_ids", [])
         servings = body.get("servings")
@@ -213,9 +371,8 @@ class RecipeHandler(SimpleHTTPRequestHandler):
             )
         self.send_json({"results": results})
 
-    def post_recipe_detail(self, body: dict[str, object]) -> None:
+    def post_recipe_detail(self, body: dict[str, object], user_id: str) -> None:
         slug = str(body.get("slug", ""))
-        user_id = str(body.get("user_id", DEFAULT_USER_ID))
         with connect_db() as connection:
             require_user(connection, user_id)
             recipe = connection.execute("SELECT * FROM recipes WHERE slug = ?", (slug,)).fetchone()
@@ -315,8 +472,7 @@ class RecipeHandler(SimpleHTTPRequestHandler):
             favorites = [dict(row) for row in connection.execute(sql, parameters)]
         self.send_json({"favorites": favorites})
 
-    def post_folder(self, body: dict[str, object]) -> None:
-        user_id = str(body.get("user_id", DEFAULT_USER_ID))
+    def post_folder(self, body: dict[str, object], user_id: str) -> None:
         name = " ".join(str(body.get("name", "")).split())
         if not name or len(name) > 24:
             raise ValueError("資料夾名稱請填 1 至 24 個字")
@@ -338,8 +494,7 @@ class RecipeHandler(SimpleHTTPRequestHandler):
                 raise ValueError("找不到這個收藏資料夾")
         self.send_json({"deleted": True})
 
-    def post_favorite(self, body: dict[str, object]) -> None:
-        user_id = str(body.get("user_id", DEFAULT_USER_ID))
+    def post_favorite(self, body: dict[str, object], user_id: str) -> None:
         recipe_slug = str(body.get("recipe_slug", ""))
         folder_id = body.get("folder_id")
         with connect_db() as connection:
@@ -373,6 +528,7 @@ class RecipeHandler(SimpleHTTPRequestHandler):
 def main() -> None:
     if not DATABASE_PATH.exists():
         raise SystemExit(f"找不到資料庫：{DATABASE_PATH}；請先執行 python database/build_db.py")
+    ensure_auth_schema()
     host = os.environ.get("HOST", "127.0.0.1")
     port = int(os.environ.get("PORT", "8000"))
     server = ThreadingHTTPServer((host, port), RecipeHandler)
