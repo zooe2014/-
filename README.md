@@ -1,5 +1,13 @@
 # 菜就多煉
 
+## 使用者提供的食譜
+
+執行 `python database/import_user_recipes.py` 可安全匯入使用者整理的九道食譜；新建資料庫時也會自動匯入。未註明份數的食譜會保留原始用量，不按個人預設人數換算。原始資料未提供來源網址，資料庫會標示此限制。蒜香地瓜葉因目前只有名稱、沒有食材與步驟，未建立可供比對的食譜資料。
+
+## AI 生成食譜草稿
+
+執行 `python database/import_generated_recipes.py` 可冪等新增300道固定草稿，台式、日式、韓式、西式各75道。資料來源欄會標為「AI 生成草稿（待人工確認）」；用量以兩人份作初稿，料理時間為估算，尚未經來源查證或實測。網站料理類型篩選支援這四類。新建資料庫時會自動匯入。
+
 ## 線上預覽（Render）
 
 本專案可透過 Render Blueprint 建立免費預覽服務。部署時會依 `database/schema.sql` 與 `database/seed.sql` 重建示範資料，不會使用或上傳本機的 `data/菜就多煉.sqlite3`。
@@ -10,3 +18,7 @@
 這是公開可連線的原型，沒有登入隔離；所有訪客會共用示範帳號的收藏與設定。Free 服務閒置後可能休眠，重啟或重新部署會重建示範資料，因此收藏與設定不保證保留。請勿在此版本放入個人資料或私密內容。
 
 Render 官方說明：[Blueprint](https://render.com/docs/blueprint-spec)、[免費方案限制](https://render.com/docs/free)。
+
+## HowToCook 食譜資料
+
+目前匯入 HowToCook 的「菠菜炒蛋」、「牛奶滑蛋」、「番茄豆腐蛋花湯」與「涼拌豆腐」共四道食譜，食譜詳情會標示各自原始連結與 Unlicense 授權。匯入採新增方式，不會清除既有收藏或設定。對現有資料庫執行 `python database/import_howtocook.py` 可安全補入；未來用 `database/build_db.py` 建立全新資料庫時也會自動包含。食譜原文：[Anduin2017/HowToCook](https://github.com/Anduin2017/HowToCook)。

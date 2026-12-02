@@ -95,7 +95,7 @@ function tasteLabel(level) {
 }
 
 function cuisineLabel(value) {
-  return ({ chinese: '中式', western: '西式', any: '不限' })[value] || '不限';
+  return ({ chinese: '中式', taiwanese: '台式', japanese: '日式', korean: '韓式', western: '西式', any: '不限' })[value] || '不限';
 }
 
 function navHeader(eyebrow, title, subtitle) {
@@ -150,7 +150,7 @@ function renderSearch() {
     <section class="section-card">
       <div class="section-head"><div><h2>🍳 料理類型</h2><p>器具依照你的常備設定自動套用</p></div></div>
       <div class="choice-row">${[
-        ['any', '不限'], ['chinese', '中式'], ['western', '西式'],
+        ['any', '不限'], ['taiwanese', '台式'], ['japanese', '日式'], ['korean', '韓式'], ['western', '西式'],
       ].map(([value, label]) => `<label class="choice-pill"><input type="radio" name="cuisine" value="${value}" ${state.cuisine === value ? 'checked' : ''}><span>${label}</span></label>`).join('')}</div>
       <div class="selection-summary"><span>口味：${tasteLabel(state.settings.taste_level)}${state.settings.eats_spicy ? '・吃辣' : '・不吃辣'}</span><button class="text-button" data-nav="settings">調整設定</button></div>
     </section>
@@ -201,7 +201,7 @@ function resultCard(recipe, favoriteSlugs) {
         <span class="food-art" aria-hidden="true">${foodEmoji(recipe.name)}</span>
         <div class="recipe-card-main">
           <div class="recipe-title-line"><h3 class="recipe-title">${escapeHtml(recipe.name)}</h3><span class="score-badge ${scoreClass}">${recipe.score} 分</span></div>
-          <p class="recipe-meta">${recipe.cook_time_min} 分鐘　·　${cuisineLabel(recipe.cuisine_type)}　·　${recipe.requested_servings} 人份</p>
+          <p class="recipe-meta">${recipe.cook_time_min} 分鐘　·　${cuisineLabel(recipe.cuisine_type)}　·　${recipe.requested_servings == null ? '份量未註明（用量不換算）' : `${recipe.requested_servings} 人份`}</p>
           <div class="tag-row">${ingredientTags}${equipmentTag}</div>
         </div>
         <button class="heart-button ${favoriteSlugs.has(recipe.slug) ? 'saved' : ''}" data-heart="${escapeHtml(recipe.slug)}" aria-label="${favoriteSlugs.has(recipe.slug) ? '取消收藏' : '收藏食譜'}">${favoriteSlugs.has(recipe.slug) ? '♥' : '♡'}</button>
@@ -308,8 +308,9 @@ function renderDetail() {
     <button class="detail-back" data-action="detail-back">← 返回${state.detailSource === 'favorites' ? '收藏' : '推薦結果'}</button>
     <section class="detail-hero">
       <span class="food-art" aria-hidden="true">${foodEmoji(recipe.name)}</span>
-      <div><div class="eyebrow">STEP 04 · 食譜詳情</div><h1>${escapeHtml(recipe.name)}</h1><p>${recipe.cook_time_min} 分鐘　·　${match.requested_servings} 人份　·　${cuisineLabel(recipe.cuisine_type)}</p></div>
+      <div><div class="eyebrow">STEP 04 · 食譜詳情</div><h1>${escapeHtml(recipe.name)}</h1><p>${recipe.cook_time_min} 分鐘　·　${match.requested_servings == null ? '份量未註明（用量不換算）' : `${match.requested_servings} 人份`}　·　${cuisineLabel(recipe.cuisine_type)}</p></div>
     </section>
+    ${recipe.source_url ? `<p class="helper-text">食譜來源：<a href="${escapeHtml(recipe.source_url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(recipe.source_name)}（${escapeHtml(recipe.source_license || '授權資訊未註明')}）</a></p>` : ''}
     ${match.missing_ingredients.filter((item) => item.available_substitutes.length).map((item) => `
       <div class="substitute-banner">↔ 缺少<strong>${escapeHtml(item.name)}</strong>：${item.available_substitutes.map((sub) => `${escapeHtml(sub.name)}${sub.available ? '（你有）' : '（可準備）'}${sub.cooking_adjustment ? `，${escapeHtml(sub.cooking_adjustment)}` : ''}`).join('；')}</div>
     `).join('')}

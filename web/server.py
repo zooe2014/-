@@ -273,6 +273,8 @@ class RecipeHandler(SimpleHTTPRequestHandler):
                 "id": recipe["id"], "slug": recipe["slug"], "name": recipe["name"],
                 "cuisine_type": recipe["cuisine_type"], "description": recipe["description"],
                 "cook_time_min": recipe["cook_time_min"], "base_servings": recipe["base_servings"],
+                "source_name": recipe["source_name"], "source_url": recipe["source_url"],
+                "source_license": recipe["source_license"],
             },
             "ingredients": ingredients,
             "seasonings": seasonings,

@@ -41,6 +41,15 @@ def _decimal_text(value: Decimal) -> str:
     return format(value.normalize(), "f")
 
 
+def _parse_amount(value: object) -> Decimal:
+    """Read decimal quantities and source-style fractions without rounding."""
+    raw = str(value).strip()
+    if "/" in raw:
+        numerator, denominator = raw.split("/", 1)
+        return Decimal(numerator.strip()) / Decimal(denominator.strip())
+    return Decimal(raw)
+
+
 def _display_decimal(value: Decimal) -> str:
     """Round only at the response/display boundary, to 0.001 unit."""
     rounded = value.quantize(Decimal("0.001"), rounding=ROUND_HALF_UP)
@@ -111,8 +120,8 @@ class RecipeMatcher:
         settings are loaded from ``personal_settings`` for that user; explicit
         overrides are useful for previews and tests.
         """
-        if cuisine_filter not in {"any", "chinese", "western"}:
-            raise ValueError("cuisine_filter must be any, chinese, or western")
+        if cuisine_filter not in {"any", "taiwanese", "japanese", "korean", "western", "chinese"}:
+            raise ValueError("unsupported cuisine_filter")
 
         ingredient_ids = _as_id_set(available_ingredient_ids, "available_ingredient_ids")
         seasoning_ids = _as_id_set(available_seasoning_ids, "available_seasoning_ids")
@@ -137,9 +146,12 @@ class RecipeMatcher:
         recipes: list[dict[str, object]] = []
 
         for recipe in recipe_rows:
-            base_servings = int(recipe["base_servings"])
-            target_servings = servings if servings is not None else int(preferences["default_servings"] or base_servings)
-            if type(target_servings) is not int or target_servings <= 0:
+            base_servings = int(recipe["base_servings"]) if recipe["base_servings"] is not None else None
+            target_servings = (
+                (servings if servings is not None else int(preferences["default_servings"] or base_servings))
+                if base_servings is not None else None
+            )
+            if target_servings is not None and (type(target_servings) is not int or target_servings <= 0):
                 raise ValueError("servings must be a positive integer")
             recipes.append(
                 self._match_one(
@@ -207,7 +219,7 @@ class RecipeMatcher:
         equipment_ids: set[int],
         taste_level: str,
         eats_spicy: bool,
-        servings: int,
+        servings: int | None,
     ) -> dict[str, object]:
         recipe_id = int(recipe["id"])
         ingredient_rows = self.connection.execute(
@@ -268,7 +280,11 @@ class RecipeMatcher:
         missing_seasonings: list[dict[str, object]] = []
         adjusted_seasonings: list[dict[str, object]] = []
         taste_factor = _TASTE_FACTORS[taste_level]
-        serving_factor = Decimal(servings) / Decimal(int(recipe["base_servings"]))
+        serving_factor = (
+            Decimal(servings) / Decimal(int(recipe["base_servings"]))
+            if recipe["base_servings"] is not None and servings is not None
+            else Decimal("1")
+        )
 
         for row in seasoning_rows:
             seasoning_id = int(row["seasoning_id"])
@@ -295,7 +311,7 @@ class RecipeMatcher:
                     }
                 )
 
-            base_amount = Decimal(str(row["quantity_value"]))
+            base_amount = _parse_amount(row["quantity_value"])
             adjusted = base_amount * serving_factor
             if bool(row["taste_adjustable"]):
                 adjusted *= taste_factor
@@ -352,7 +368,7 @@ class RecipeMatcher:
             "cuisine_type": recipe["cuisine_type"],
             "description": recipe["description"],
             "cook_time_min": int(recipe["cook_time_min"]),
-            "base_servings": int(recipe["base_servings"]),
+            "base_servings": int(recipe["base_servings"]) if recipe["base_servings"] is not None else None,
             "requested_servings": servings,
             "score": float(score),
             "score_breakdown": {

@@ -70,10 +70,13 @@ CREATE TABLE IF NOT EXISTS recipes (
     id INTEGER PRIMARY KEY,
     slug TEXT NOT NULL UNIQUE,
     name TEXT NOT NULL UNIQUE,
-    cuisine_type TEXT NOT NULL CHECK (cuisine_type IN ('chinese', 'western')),
+    cuisine_type TEXT NOT NULL CHECK (cuisine_type IN ('taiwanese', 'japanese', 'korean', 'western', 'chinese')),
     description TEXT NOT NULL,
     cook_time_min INTEGER NOT NULL CHECK (cook_time_min > 0),
-    base_servings INTEGER NOT NULL CHECK (base_servings > 0),
+    base_servings INTEGER CHECK (base_servings IS NULL OR base_servings > 0),
+    source_name TEXT,
+    source_url TEXT,
+    source_license TEXT,
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -134,7 +137,7 @@ CREATE TABLE IF NOT EXISTS search_requests (
     id INTEGER PRIMARY KEY,
     user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     cuisine_filter TEXT NOT NULL DEFAULT 'any'
-        CHECK (cuisine_filter IN ('any', 'chinese', 'western')),
+        CHECK (cuisine_filter IN ('any', 'taiwanese', 'japanese', 'korean', 'western', 'chinese')),
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 

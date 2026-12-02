@@ -3,9 +3,14 @@
 from pathlib import Path
 import argparse
 import sqlite3
+import sys
 
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+from database.import_howtocook import import_recipes  # noqa: E402
+from database.import_user_recipes import import_recipes as import_user_recipes  # noqa: E402
+from database.import_generated_recipes import import_recipes as import_generated_recipes  # noqa: E402
 DB_PATH = ROOT / "data" / "菜就多煉.sqlite3"
 SCHEMA_PATH = Path(__file__).with_name("schema.sql")
 SEED_PATH = Path(__file__).with_name("seed.sql")
@@ -30,6 +35,9 @@ def main() -> None:
         connection.execute("PRAGMA foreign_keys = ON")
         connection.executescript(SCHEMA_PATH.read_text(encoding="utf-8"))
         connection.executescript(SEED_PATH.read_text(encoding="utf-8"))
+        import_recipes(connection)
+        import_user_recipes(connection)
+        import_generated_recipes(connection)
         connection.commit()
     finally:
         connection.close()
