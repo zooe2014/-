@@ -77,6 +77,7 @@ CREATE TABLE IF NOT EXISTS recipes (
     source_name TEXT,
     source_url TEXT,
     source_license TEXT,
+    image_path TEXT,
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 

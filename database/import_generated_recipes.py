@@ -13,6 +13,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from database.import_user_recipes import migrate_nullable_servings
+from database.recipe_exclusions import remove_excluded_recipes
 
 
 def _mains(rows: list[tuple[str, str, str]]) -> list[tuple[str, str, str, str, str]]:
@@ -195,6 +196,7 @@ def import_recipes(db: sqlite3.Connection) -> int:
                 db.executemany("INSERT INTO recipe_steps(recipe_id,step_number,instruction) VALUES(?,?,?)",
                                [(rid, number, instruction) for number, instruction in enumerate(steps, 1)])
                 added += 1
+    remove_excluded_recipes(db)
     return added
 
 

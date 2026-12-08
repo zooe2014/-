@@ -121,6 +121,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .recipe-card:hover { transform: translateY(-2px); box-shadow: var(--shadow); border-color: #e6cb7e; }
 .recipe-card-top { display: flex; gap: 11px; align-items: flex-start; }
 .food-art { display: grid; place-items: center; flex: 0 0 62px; height: 62px; border-radius: 50%; background: #fff0bd; border: 4px solid #fff7d7; font-size: 31px; }
+.recipe-photo { display: block; flex: 0 0 72px; width: 72px; height: 72px; object-fit: cover; border-radius: 14px; background: #fff0bd; }
 .recipe-card-main { flex: 1; min-width: 0; }
 .recipe-title-line { display: flex; align-items: flex-start; gap: 8px; justify-content: space-between; }
 .recipe-title { font-size: 15px; margin: 2px 0 3px; line-height: 1.45; }
@@ -155,6 +156,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .favorite-card .recipe-card-top { align-items: center; }
 .favorite-card .card-bottom { margin-top: 11px; }
 .favorite-card .recipe-card-main { cursor: pointer; }
+.detail-hero .recipe-photo { flex-basis: 88px; width: 88px; height: 88px; border-radius: 18px; }
 .folder-label { color: var(--muted); font-size: 10px; }
 
 .settings-group { margin-bottom: 17px; }

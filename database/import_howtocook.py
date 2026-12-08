@@ -4,10 +4,13 @@ from __future__ import annotations
 
 import json
 import sqlite3
+import sys
 from pathlib import Path
 
-
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(PROJECT_ROOT))
+from database.recipe_exclusions import remove_excluded_recipes  # noqa: E402
+
 DATABASE_PATH = PROJECT_ROOT / "data" / "菜就多煉.sqlite3"
 SOURCE_NAME = "Anduin2017/HowToCook"
 SOURCE_URL = (
@@ -138,6 +141,7 @@ def import_recipes(connection: sqlite3.Connection) -> int:
             "可依喜好淋上 5 毫升辣椒油，輕輕拌勻即可食用。",
         ],
     )
+    remove_excluded_recipes(connection)
     return imported
 
 

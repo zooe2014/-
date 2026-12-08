@@ -34,6 +34,9 @@ def connect_db() -> sqlite3.Connection:
 
 
 def connect_auth_db() -> sqlite3.Connection:
+    columns = {row["name"] for row in connection.execute("PRAGMA table_info(recipes)")}
+    if "image_path" not in columns:
+        connection.execute("ALTER TABLE recipes ADD COLUMN image_path TEXT")
     connection = sqlite3.connect(AUTH_DATABASE_PATH)
     connection.row_factory = sqlite3.Row
     connection.execute("PRAGMA foreign_keys = ON")
@@ -459,7 +462,7 @@ class RecipeHandler(SimpleHTTPRequestHandler):
         with connect_db() as connection:
             require_user(connection, user_id)
             sql = """SELECT r.id, r.slug, r.name, r.cuisine_type, r.description,
-                            r.cook_time_min, r.base_servings, rf.folder_id, ff.name AS folder_name
+                            r.cook_time_min, r.base_servings, r.image_path, rf.folder_id, ff.name AS folder_name
                      FROM recipe_favorites rf JOIN recipes r ON r.id=rf.recipe_id
                      LEFT JOIN favorite_folders ff ON ff.id=rf.folder_id
                      WHERE rf.user_id=?"""
@@ -510,6 +513,7 @@ class RecipeHandler(SimpleHTTPRequestHandler):
                     raise ValueError("收藏資料夾不存在")
             connection.execute(
                 """INSERT INTO recipe_favorites (user_id, recipe_id, folder_id) VALUES (?, ?, ?)
+                "image_path": recipe["image_path"],
                    ON CONFLICT(user_id, recipe_id) DO UPDATE SET folder_id=excluded.folder_id""",
                 (user_id, recipe["id"], folder_id),
             )

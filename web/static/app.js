@@ -256,7 +256,7 @@ function resultCard(recipe, favoriteSlugs) {
   return `
     <article class="recipe-card" data-open-recipe="${escapeHtml(recipe.slug)}">
       <div class="recipe-card-top">
-        <span class="food-art" aria-hidden="true">${foodEmoji(recipe.name)}</span>
+        ${recipeImage(recipe)}
         <div class="recipe-card-main">
           <div class="recipe-title-line"><h3 class="recipe-title">${escapeHtml(recipe.name)}</h3><span class="score-badge ${scoreClass}">${recipe.score} 分</span></div>
           <p class="recipe-meta">${recipe.cook_time_min} 分鐘　·　${cuisineLabel(recipe.cuisine_type)}　·　${recipe.requested_servings == null ? '份量未註明（用量不換算）' : `${recipe.requested_servings} 人份`}</p>
@@ -269,6 +269,12 @@ function resultCard(recipe, favoriteSlugs) {
       <div class="card-bottom"><span>推薦指數 ${recipe.score} / 100</span><span>查看詳情　›</span></div>
     </article>
   `;
+}
+
+function recipeImage(recipe) {
+  return recipe.image_path
+    ? `<img class="recipe-photo" src="${escapeHtml(recipe.image_path)}" alt="${escapeHtml(recipe.name)}" loading="lazy">`
+    : `<span class="food-art" aria-hidden="true">${foodEmoji(recipe.name)}</span>`;
 }
 
 function renderResults() {
@@ -334,7 +340,7 @@ function renderFavorites() {
     <div class="recipe-list">${filtered.length ? filtered.map((recipe) => `
       <article class="recipe-card favorite-card" data-open-recipe="${escapeHtml(recipe.slug)}">
         <div class="recipe-card-top">
-          <span class="food-art" aria-hidden="true">${foodEmoji(recipe.name)}</span>
+          ${recipeImage(recipe)}
           <div class="recipe-card-main">
             <h3 class="recipe-title">${escapeHtml(recipe.name)}</h3>
             <p class="recipe-meta">${recipe.cook_time_min} 分鐘　·　${cuisineLabel(recipe.cuisine_type)}</p>
@@ -365,7 +371,7 @@ function renderDetail() {
   root.innerHTML = `
     <button class="detail-back" data-action="detail-back">← 返回${state.detailSource === 'favorites' ? '收藏' : '推薦結果'}</button>
     <section class="detail-hero">
-      <span class="food-art" aria-hidden="true">${foodEmoji(recipe.name)}</span>
+      ${recipeImage(recipe)}
       <div><div class="eyebrow">STEP 04 · 食譜詳情</div><h1>${escapeHtml(recipe.name)}</h1><p>${recipe.cook_time_min} 分鐘　·　${match.requested_servings == null ? '份量未註明（用量不換算）' : `${match.requested_servings} 人份`}　·　${cuisineLabel(recipe.cuisine_type)}</p></div>
     </section>
     ${recipe.source_url ? `<p class="helper-text">食譜來源：<a href="${escapeHtml(recipe.source_url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(recipe.source_name)}（${escapeHtml(recipe.source_license || '授權資訊未註明')}）</a></p>` : ''}

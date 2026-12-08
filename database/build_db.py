@@ -14,6 +14,7 @@ from database.import_generated_recipes import import_recipes as import_generated
 DB_PATH = ROOT / "data" / "菜就多煉.sqlite3"
 SCHEMA_PATH = Path(__file__).with_name("schema.sql")
 SEED_PATH = Path(__file__).with_name("seed.sql")
+RECIPE_IMAGES_PATH = Path(__file__).with_name("recipe_images.sql")
 
 
 def main() -> None:
@@ -38,6 +39,7 @@ def main() -> None:
         import_recipes(connection)
         import_user_recipes(connection)
         import_generated_recipes(connection)
+        connection.executescript(RECIPE_IMAGES_PATH.read_text(encoding="utf-8"))
         connection.commit()
     finally:
         connection.close()

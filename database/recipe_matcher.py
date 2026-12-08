@@ -367,6 +367,7 @@ class RecipeMatcher:
             "name": recipe["name"],
             "cuisine_type": recipe["cuisine_type"],
             "description": recipe["description"],
+            "image_path": recipe["image_path"] if "image_path" in recipe.keys() else None,
             "cook_time_min": int(recipe["cook_time_min"]),
             "base_servings": int(recipe["base_servings"]) if recipe["base_servings"] is not None else None,
             "requested_servings": servings,

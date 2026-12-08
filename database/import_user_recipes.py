@@ -4,9 +4,13 @@ from __future__ import annotations
 
 import json
 import sqlite3
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from database.recipe_exclusions import remove_excluded_recipes  # noqa: E402
+
 DB_PATH = ROOT / "data" / "菜就多煉.sqlite3"
 
 INGREDIENTS = [
@@ -20,6 +24,8 @@ INGREDIENTS = [
     ("seaweed", "海苔", "海藻", []), ("flour", "麵粉", "粉類", []),
     ("dried-bean-curd", "豆干", "豆製品", []), ("vegetarian-chicken", "素雞", "豆製品", []),
     ("fried-tofu-puff", "三角油豆腐", "豆製品", []),
+    ("pork-ribs", "豬肋排", "肉類", []), ("leek", "大蔥", "蔬菜", []),
+    ("soft-tofu", "嫩豆腐", "豆製品", []), ("water", "水", "液體", []),
 ]
 SEASONINGS = [
     ("honey", "蜂蜜", "甜味調味"), ("black-pepper", "黑胡椒", "辛香調味"),
@@ -28,6 +34,9 @@ SEASONINGS = [
     ("brown-sugar", "黑糖粉", "糖類"), ("braising-packet", "滷包", "香料"),
     ("berry-vinegar", "野櫻莓果醋／烏醋", "醋類"),
     ("teriyaki-sauce", "照燒醬", "醬料"),
+    ("doenjang", "韓式大醬", "韓式調味"), ("gochujang", "韓式辣醬", "韓式調味"),
+    ("sesame-oil", "香油", "油脂"), ("white-sesame-oil", "白麻油", "油脂"),
+    ("msg", "味精", "基礎調味"),
 ]
 
 
@@ -119,6 +128,16 @@ def import_recipes(db: sqlite3.Connection) -> int:
         ingredients=[("egg","5","piece","雞蛋"),("dried-radish","150","g","菜脯／蘿蔔乾"),("scallion","1","piece","青蔥")],
         seasonings=[("cooking-oil","17.5","ml")], equipment=[pan],
         steps=["菜脯切小塊，洗水換水3次後擰乾；青蔥切末，雞蛋打散。","菜脯乾鍋小火炒5分鐘，放涼後拌入蛋液和蔥花。","鍋中加油（材料表1/2大匙；步驟另提蛋液可加入2小匙油），小火倒入蛋液，用筷子劃圈；蓋鍋烘3分鐘。","熄火後用平盤協助翻面，再開小火、不加蓋烘約1.5分鐘。"]),
+      dict(slug="user-doenjang-braised-pork-ribs", name="大醬燉煮排骨", cuisine="korean", time=65, servings=6,
+        description="依使用者提供的食譜整理；份量為6人份。料理時間依步驟所列燉煮40分鐘、20分鐘及燜5分鐘合計，備料與前段煎炒時間未另計。白芝麻另有少量裝飾，原文未提供裝飾用量。",
+        ingredients=[("pork-ribs","2","piece","豬肋排，原文記2條"),("potato","3","piece","馬鈴薯，原文記3顆"),("leek","0.5","piece","大蔥半支；切段，部分切蔥花"),("onion","1","piece","洋蔥"),("water","700","ml","水")],
+        seasonings=[("doenjang","1.5","tbsp"),("gochujang","1","tsp"),("soy-sauce","1","tsp"),("sesame-oil","1","tsp"),("sugar","1","tsp"),("sesame","1","tsp")], equipment=[pan],
+        steps=["先將韓式大醬、韓式辣醬、糖、醬油和1小匙白芝麻混合成醬汁。","平底鍋放入香油，炒香洋蔥。","放入豬肋排，煎至表面略上色。","加入醬料翻炒幾下，再加入700毫升水；蓋上鍋蓋燉煮約40分鐘。","加入馬鈴薯再燉約20分鐘；若鍋內水量不足，可補水，原文未註明補水量。","用筷子測試馬鈴薯，能輕易穿透即完成；加入大蔥段及蔥花，另撒少許白芝麻（裝飾用量未提供），蓋鍋燜5分鐘後盛盤。"]),
+      dict(slug="user-doenjang-soup", name="大醬湯", cuisine="korean", time=10, servings=2,
+        description="依使用者提供的食譜整理；份量為2人份。料理總時間未提供，時間欄記錄原文所述最長燉煮時間10分鐘，未包含炒香與備料時間。步驟提及蔥花裝飾，但食材表未列其用量。",
+        ingredients=[("garlic","10","g","蒜末"),("onion","0.5","piece","洋蔥切塊"),("zucchini","0.5","piece","櫛瓜切丁"),("soft-tofu","1","piece","嫩豆腐1盒"),("egg","1","piece","雞蛋"),("water","450","ml","水")],
+        seasonings=[("doenjang","25","g"),("gochujang","5","g"),("msg","3","g"),("salt","3","g"),("white-sesame-oil","3","g")], equipment=[pan],
+        steps=["中小火熱鍋，使用食材表所列白麻油，依序加入蒜末、洋蔥和櫛瓜炒香。","分次加入450毫升水，煮滾後加入嫩豆腐、韓式大醬、韓式辣醬、味精和鹽。","維持滾煮5至10分鐘。","起鍋前加入蛋液；原文另提及以蔥花點綴，但食材表未列蔥花用量。"]),
     ]
 
     added = 0
@@ -126,8 +145,8 @@ def import_recipes(db: sqlite3.Connection) -> int:
         if db.execute("SELECT 1 FROM recipes WHERE slug=?", (recipe["slug"],)).fetchone():
             continue
         cur = db.execute("""INSERT INTO recipes(slug,name,cuisine_type,description,cook_time_min,base_servings,source_name)
-                          VALUES(?,?,'chinese',?,?,?,?)""",
-                         (recipe["slug"], recipe["name"], recipe["description"], recipe["time"], recipe["servings"], "使用者提供的食譜整理（來源網址未提供）"))
+                          VALUES(?,?,?,?,?,?,?)""",
+                         (recipe["slug"], recipe["name"], recipe.get("cuisine", "chinese"), recipe["description"], recipe["time"], recipe["servings"], "使用者提供的食譜整理（來源網址未提供）"))
         rid = cur.lastrowid
         for slug, qty, unit, note in recipe["ingredients"]:
             db.execute("INSERT INTO recipe_ingredients(recipe_id,ingredient_id,quantity_value,unit,is_required,is_primary,preparation_note) VALUES(?,?,?,?,1,0,?)",
@@ -147,6 +166,7 @@ def import_recipes(db: sqlite3.Connection) -> int:
         db.executemany("INSERT INTO recipe_steps(recipe_id,step_number,instruction) VALUES(?,?,?)",
                        [(rid, n, step) for n, step in enumerate(recipe["steps"], 1)])
         added += 1
+    remove_excluded_recipes(db)
     return added
 
 

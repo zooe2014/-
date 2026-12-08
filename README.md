@@ -1,5 +1,27 @@
 # 菜就多煉
 
+## 手動新增食譜照片
+
+食譜可使用 `recipes.image_path` 顯示照片。照片檔放在 `web/static/images/recipes/`，資料庫存相對於網站靜態目錄的路徑，例如 `/images/recipes/tomato-egg.jpg`。建議使用 JPG、PNG 或 WebP，檔名用英文小寫、數字和連字號，並先縮小到適合網頁顯示的尺寸。
+
+### 只更新本機資料庫
+
+1. 將照片複製到 `web/static/images/recipes/`（沒有資料夾時自行新增）。
+2. 用 DB Browser for SQLite 開啟 `data/菜就多煉.sqlite3`，進入 `recipes` 表，找到要更新的食譜，將 `image_path` 設為 `/images/recipes/你的檔名.jpg`，再儲存資料庫。舊資料庫若還沒有此欄位，先啟動一次 `python web/server.py`，程式會自動加入欄位。
+3. 重新整理網站即可看到照片。`image_path` 留空時會繼續顯示原本的圖示。
+
+也可以在 DB Browser 的「執行 SQL」頁籤使用下列語法；把路徑與 slug 換成實際值：
+
+```sql
+UPDATE recipes
+SET image_path = '/images/recipes/tomato-egg.jpg'
+WHERE slug = 'tomato-egg';
+```
+
+### 讓照片跟著部署保留
+
+把照片檔和修改一併提交到專案，並把相同的 `UPDATE recipes ... WHERE slug = ...;` 加到 `database/recipe_images.sql`。建置資料庫時，程式會在所有食譜匯入完成後套用這些設定。部署會重建食譜資料庫，所以只在本機 SQLite 改資料不會套用到新部署；部署版本必須同時包含照片檔和資料庫路徑設定。請使用自己拍攝或已取得使用權的照片。
+
 ## 使用者提供的食譜
 
 執行 `python database/import_user_recipes.py` 可安全匯入使用者整理的九道食譜；新建資料庫時也會自動匯入。未註明份數的食譜會保留原始用量，不按個人預設人數換算。原始資料未提供來源網址，資料庫會標示此限制。蒜香地瓜葉因目前只有名稱、沒有食材與步驟，未建立可供比對的食譜資料。
