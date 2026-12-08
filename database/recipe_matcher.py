@@ -112,19 +112,31 @@ class RecipeMatcher:
         taste_level: str | None = None,
         eats_spicy: bool | None = None,
     ) -> list[dict[str, object]]:
-        """Return cuisine-matching recipes, best score first.
+        """Return relevant cuisine-matching recipes, best score first.
 
         When ``available_equipment_ids`` is omitted and ``user_id`` is given,
         the user's saved equipment is used. An explicit empty iterable means
         that no equipment is currently available. Taste and default serving
         settings are loaded from ``personal_settings`` for that user; explicit
         overrides are useful for previews and tests.
+
+        Selected ingredients act as a relevance filter: a recipe must contain
+        one exactly or have a registered substitute among the selected items.
+        Water is ignored as a relevance signal. If no distinctive ingredient is
+        selected, selected seasonings provide the relevance filter instead.
         """
         if cuisine_filter not in {"any", "taiwanese", "japanese", "korean", "western", "chinese"}:
             raise ValueError("unsupported cuisine_filter")
 
         ingredient_ids = _as_id_set(available_ingredient_ids, "available_ingredient_ids")
         seasoning_ids = _as_id_set(available_seasoning_ids, "available_seasoning_ids")
+        non_distinctive_ingredient_ids = {
+            int(row["id"])
+            for row in self.connection.execute(
+                "SELECT id FROM ingredients WHERE slug = 'water'"
+            )
+        }
+        selected_ingredient_ids = ingredient_ids - non_distinctive_ingredient_ids
         preferences = self._load_preferences(user_id)
 
         if available_equipment_ids is None:
@@ -153,21 +165,26 @@ class RecipeMatcher:
             )
             if target_servings is not None and (type(target_servings) is not int or target_servings <= 0):
                 raise ValueError("servings must be a positive integer")
-            recipes.append(
-                self._match_one(
-                    recipe=recipe,
-                    ingredient_ids=ingredient_ids,
-                    seasoning_ids=seasoning_ids,
-                    equipment_ids=equipment_ids,
-                    taste_level=selected_taste,
-                    eats_spicy=selected_spicy,
-                    servings=target_servings,
-                )
+            result = self._match_one(
+                recipe=recipe,
+                ingredient_ids=ingredient_ids,
+                selected_ingredient_ids=selected_ingredient_ids,
+                seasoning_ids=seasoning_ids,
+                equipment_ids=equipment_ids,
+                taste_level=selected_taste,
+                eats_spicy=selected_spicy,
+                servings=target_servings,
             )
+            if selected_ingredient_ids and not result["matched_selected_ingredients"]:
+                continue
+            if not selected_ingredient_ids and seasoning_ids and not result["matched_selected_seasonings"]:
+                continue
+            recipes.append(result)
 
         recipes.sort(
             key=lambda item: (
                 -float(item["score"]),
+                -len(item["matched_selected_ingredients"]),
                 not bool(item["ingredients_complete"]),
                 -int(item["required_seasonings_matched"]),
                 int(item["cook_time_min"]),
@@ -215,6 +232,7 @@ class RecipeMatcher:
         *,
         recipe: sqlite3.Row,
         ingredient_ids: set[int],
+        selected_ingredient_ids: set[int],
         seasoning_ids: set[int],
         equipment_ids: set[int],
         taste_level: str,
@@ -236,6 +254,8 @@ class RecipeMatcher:
         ).fetchall()
 
         exact_ingredient_ids: set[int] = set()
+        matched_selected_ingredients: list[dict[str, str]] = []
+        matched_selected_substitutions: list[dict[str, str]] = []
         missing_ingredients: list[dict[str, object]] = []
         required_ingredient_count = 0
         required_ingredient_credit = Decimal("0")
@@ -249,12 +269,29 @@ class RecipeMatcher:
                 required_ingredient_count += 1
             if ingredient_id in ingredient_ids:
                 exact_ingredient_ids.add(ingredient_id)
+                if ingredient_id in selected_ingredient_ids:
+                    matched_selected_ingredients.append(
+                        {
+                            "available_name": str(row["name"]),
+                            "recipe_ingredient": str(row["name"]),
+                            "match_type": "exact",
+                        }
+                    )
                 if required:
                     required_ingredient_credit += Decimal("1")
                 continue
 
             alternatives = self._substitutes_for(ingredient_id, ingredient_ids)
             has_available_alternative = any(bool(item["available"]) for item in alternatives)
+            for alternative in alternatives:
+                if bool(alternative["available"]) and int(alternative["id"]) in selected_ingredient_ids:
+                    matched_selected_substitutions.append(
+                        {
+                            "available_name": str(alternative["name"]),
+                            "recipe_ingredient": str(row["name"]),
+                            "match_type": "registered_substitute",
+                        }
+                    )
             if required:
                 required_ingredients_complete = False
                 if has_available_alternative:
@@ -278,6 +315,7 @@ class RecipeMatcher:
         required_seasoning_count = 0
         required_seasonings_matched = 0
         missing_seasonings: list[dict[str, object]] = []
+        matched_selected_seasonings: list[str] = []
         adjusted_seasonings: list[dict[str, object]] = []
         taste_factor = _TASTE_FACTORS[taste_level]
         serving_factor = (
@@ -292,6 +330,8 @@ class RecipeMatcher:
             is_spicy = bool(row["is_spicy"])
             skipped_for_preference = is_spicy and not eats_spicy
             present = seasoning_id in seasoning_ids
+            if present:
+                matched_selected_seasonings.append(str(row["name"]))
 
             # A seasoning deliberately reduced to zero is not a missing pantry item.
             if not skipped_for_preference and required:
@@ -382,6 +422,8 @@ class RecipeMatcher:
             "ingredients_actionable": required_ingredients_actionable,
             "ingredient_status": ingredient_status,
             "matched_ingredients": sorted(exact_ingredient_ids),
+            "matched_selected_ingredients": matched_selected_ingredients + matched_selected_substitutions,
+            "matched_selected_seasonings": matched_selected_seasonings,
             "missing_ingredients": missing_ingredients,
             "missing_seasonings": missing_seasonings,
             "missing_materials": all_missing,

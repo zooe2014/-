@@ -286,7 +286,7 @@ function renderResults() {
     <div class="result-toolbar"><span class="result-count">${recipes.length} 道符合目前篩選</span><span class="sort-label">推薦分數由高至低 ↓</span></div>
     <div class="filter-strip">${['all', 'complete', 'substitute', 'missing', 'equipment'].map((filter) => `<button class="filter-chip ${state.resultFilter === filter ? 'active' : ''}" data-result-filter="${filter}">${filterLabel(filter)}</button>`).join('')}</div>
     <div class="recipe-list">${recipes.length ? recipes.map((recipe) => resultCard(recipe, favoriteSlugs)).join('') : `
-      <div class="empty-state"><div class="empty-icon">🍲</div><h3>這個分類目前沒有食譜</h3><p>試試其他分類，或回去調整食材與料理類型。</p><button class="secondary-button" data-action="back-search">調整搜尋條件</button></div>
+      <div class="empty-state"><div class="empty-icon">🍲</div><h3>目前沒有符合條件的食譜</h3><p>可以調整已選食材、調味料、料理類型或結果篩選，再試一次。</p><button class="secondary-button" data-action="back-search">調整搜尋條件</button></div>
     `}</div>
   `;
 }
