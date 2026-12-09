@@ -26,7 +26,7 @@ INGREDIENTS = [
     ("fried-tofu-puff", "三角油豆腐", "豆製品", []),
     ("pork-ribs", "豬肋排", "肉類", []), ("leek", "大蔥", "蔬菜", []),
     ("soft-tofu", "嫩豆腐", "豆製品", []), ("water", "水", "液體", []),
-    ("onion", "洋蔥", "蔬菜", []),
+    ("onion", "洋蔥", "蔬菜", []), ("zucchini", "櫛瓜", "蔬菜", []),
 ]
 SEASONINGS = [
     ("honey", "蜂蜜", "甜味調味"), ("black-pepper", "黑胡椒", "辛香調味"),
