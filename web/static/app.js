@@ -25,6 +25,7 @@ const state = {
 };
 
 const root = document.querySelector('#app');
+let rootExitArmedAt = 0;
 
 function recordPageState({ replace = false } = {}) {
   const route = {
@@ -39,6 +40,7 @@ function recordPageState({ replace = false } = {}) {
 }
 
 function navigateTo(page) {
+  rootExitArmedAt = 0;
   if (state.page === page) return;
   state.page = page;
   recordPageState();
@@ -54,11 +56,31 @@ function navigateBack(fallbackPage) {
   render();
 }
 
+function addRootBackGuard() {
+  const route = { ...window.history.state, rootEntry: true };
+  const url = `${location.pathname}${location.search}${location.hash}`;
+  window.history.replaceState(route, '', url);
+  window.history.pushState({ ...route, rootGuard: true }, '', url);
+}
+
 window.addEventListener('popstate', async (event) => {
   const route = event.state;
   if (!route?.recipeApp) return;
   if (!state.userId) {
     state.page = 'login';
+    render();
+    return;
+  }
+  if (route.rootEntry) {
+    if (Date.now() - rootExitArmedAt < 2000) {
+      rootExitArmedAt = 0;
+      window.history.back();
+      return;
+    }
+    rootExitArmedAt = Date.now();
+    toast('再按一次返回鍵即可離開食譜網站');
+    window.history.pushState({ ...route, rootGuard: true }, '', `${location.pathname}${location.search}${location.hash}`);
+    state.page = 'search';
     render();
     return;
   }
@@ -172,6 +194,7 @@ root.addEventListener('submit', async (event) => {
     state.authError = '';
     state.page = 'search';
     recordPageState({ replace: true });
+    addRootBackGuard();
     await loadUserData();
   } catch (error) {
     state.authError = error.message;
@@ -672,6 +695,7 @@ root.addEventListener('change', async (event) => {
 });
 
 root.addEventListener('click', async (event) => {
+  rootExitArmedAt = 0;
   const nav = event.target.closest('[data-nav]');
   if (nav) {
     navigateTo(nav.dataset.nav);
