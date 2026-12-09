@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import sqlite3
@@ -100,6 +101,25 @@ class RecipeHandler(SimpleHTTPRequestHandler):
         # Keep the local development terminal quiet except for API errors.
         if args and str(args[1]).startswith("5"):
             super().log_message(format, *args)
+
+    def end_headers(self) -> None:
+        parsed = urlsplit(self.path)
+        if parsed.path in {"/app.js", "/styles.css"} and parse_qs(parsed.query).get("v"):
+            self.send_header("Cache-Control", "public, max-age=31536000, immutable")
+        super().end_headers()
+
+    def send_index(self) -> None:
+        page = (STATIC_ROOT / "index.html").read_bytes()
+        version = hashlib.sha256(
+            (STATIC_ROOT / "styles.css").read_bytes() + b"\0" + (STATIC_ROOT / "app.js").read_bytes()
+        ).hexdigest()[:12]
+        page = page.replace(b"__ASSET_VERSION__", version.encode("ascii"))
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(page)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(page)
 
     def send_json(self, payload: object, status: int = 200, headers: dict[str, str] | None = None) -> None:
         data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
@@ -266,6 +286,9 @@ class RecipeHandler(SimpleHTTPRequestHandler):
         parsed = urlsplit(self.path)
         path = unquote(parsed.path)
         query = parse_qs(parsed.query)
+        if path in {"/", "/index.html"}:
+            self.send_index()
+            return
         if path == "/api/session":
             self.get_session()
             return
