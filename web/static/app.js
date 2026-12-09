@@ -451,19 +451,12 @@ async function loadUserData() {
 }
 
 async function boot() {
-  try {
-    const session = await api('/session');
-    if (!session.authenticated) {
-      state.userId = null;
-      render();
-      return;
-    }
-    state.userId = session.user.id;
-    state.username = session.user.username;
-    await loadUserData();
-  } catch (error) {
-    root.innerHTML = `<div class="error-card">無法連線：${escapeHtml(error.message)}<br><br>請在專案根目錄執行 <code>python web/server.py</code> 後重新整理。</div>`;
-  }
+  state.userId = null;
+  state.username = '';
+  state.bootstrap = null;
+  state.settings = null;
+  state.page = 'search';
+  render();
 }
 
 async function logoutUser() {
