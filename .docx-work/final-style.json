@@ -1,0 +1,171 @@
+{
+  "input": "C:\\Users\\\u90ed\u4f73\u6021\\Desktop\\\u83dc\u5c31\u591a\u7149\\\u529f\u80fd\u8aaa\u660e\u66f8_\u66ab\u884c\u7248.docx",
+  "fonts_by_char_count": {
+    "\u5fae\u8edf\u6b63\u9ed1\u9ad4": 1,
+    "MS Gothic": 1
+  },
+  "direct_run_formatting_runs": 198,
+  "direct_paragraph_formatting_paragraphs": 192,
+  "heading_like_paragraphs_not_heading_style": [
+    {
+      "para_index": 41,
+      "text": "\u90e8\u7f72\u6b65\u9a5f",
+      "style": "Normal"
+    },
+    {
+      "para_index": 42,
+      "text": "\u8aaa\u660e",
+      "style": "Normal"
+    },
+    {
+      "para_index": 51,
+      "text": "\u529f\u80fd",
+      "style": "Normal"
+    },
+    {
+      "para_index": 52,
+      "text": "\u8aaa\u660e",
+      "style": "Normal"
+    },
+    {
+      "para_index": 65,
+      "text": "\u89d2\u8272",
+      "style": "Normal"
+    },
+    {
+      "para_index": 66,
+      "text": "\u8aaa\u660e",
+      "style": "Normal"
+    },
+    {
+      "para_index": 71,
+      "text": "\u7de8\u865f",
+      "style": "Normal"
+    },
+    {
+      "para_index": 72,
+      "text": "\u9700\u6c42\u540d\u7a31",
+      "style": "Normal"
+    },
+    {
+      "para_index": 73,
+      "text": "\u9700\u6c42\u63cf\u8ff0",
+      "style": "Normal"
+    },
+    {
+      "para_index": 116,
+      "text": "\u9762\u5411",
+      "style": "Normal"
+    },
+    {
+      "para_index": 117,
+      "text": "\u9700\u6c42\u8aaa\u660e",
+      "style": "Normal"
+    },
+    {
+      "para_index": 130,
+      "text": "\u5c64\u6b21",
+      "style": "Normal"
+    },
+    {
+      "para_index": 131,
+      "text": "\u6280\u8853",
+      "style": "Normal"
+    },
+    {
+      "para_index": 132,
+      "text": "\u8cac\u4efb",
+      "style": "Normal"
+    },
+    {
+      "para_index": 148,
+      "text": "\u6a21\u7d44",
+      "style": "Normal"
+    },
+    {
+      "para_index": 149,
+      "text": "\u4e3b\u8981\u8cac\u4efb",
+      "style": "Normal"
+    },
+    {
+      "para_index": 162,
+      "text": "\u8cc7\u6599\u9818\u57df",
+      "style": "Normal"
+    },
+    {
+      "para_index": 163,
+      "text": "\u4e3b\u8981\u8cc7\u6599\u8868\u6216\u6b04\u4f4d",
+      "style": "Normal"
+    },
+    {
+      "para_index": 164,
+      "text": "\u7528\u9014",
+      "style": "Normal"
+    },
+    {
+      "para_index": 183,
+      "text": "\u529f\u80fd",
+      "style": "Normal"
+    }
+  ],
+  "examples": {
+    "direct_run_formatting": [
+      {
+        "para_index": 1,
+        "run_text": "\u8aaa",
+        "style": "Title"
+      },
+      {
+        "para_index": 1,
+        "run_text": "\u660e",
+        "style": "Title"
+      },
+      {
+        "para_index": 41,
+        "run_text": "\u90e8\u7f72\u6b65\u9a5f",
+        "style": "Normal"
+      },
+      {
+        "para_index": 42,
+        "run_text": "\u8aaa\u660e",
+        "style": "Normal"
+      },
+      {
+        "para_index": 43,
+        "run_text": "1. \u9023\u63a5\u5c08\u6848",
+        "style": "Normal"
+      }
+    ],
+    "direct_paragraph_formatting": [
+      {
+        "para_index": 9,
+        "text": "",
+        "style": "Normal"
+      },
+      {
+        "para_index": 15,
+        "text": "",
+        "style": "Normal"
+      },
+      {
+        "para_index": 20,
+        "text": "",
+        "style": "Normal"
+      },
+      {
+        "para_index": 22,
+        "text": "",
+        "style": "Normal"
+      },
+      {
+        "para_index": 26,
+        "text": "",
+        "style": "Normal"
+      }
+    ]
+  },
+  "notes": [
+    "Direct formatting is not always wrong, but it often causes inconsistent output when templates change.",
+    "Heading-like paragraphs not using Heading styles can break TOC and accessibility."
+  ]
+}
