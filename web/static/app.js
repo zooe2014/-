@@ -26,6 +26,58 @@ const state = {
 
 const root = document.querySelector('#app');
 
+function recordPageState({ replace = false } = {}) {
+  const route = {
+    recipeApp: true,
+    page: state.page,
+    previousPage: state.previousPage,
+    detailSource: state.detailSource,
+    slug: state.page === 'detail' ? state.detail?.recipe?.slug : null,
+  };
+  const method = replace ? 'replaceState' : 'pushState';
+  window.history[method](route, '', `${location.pathname}${location.search}${location.hash}`);
+}
+
+function navigateTo(page) {
+  if (state.page === page) return;
+  state.page = page;
+  recordPageState();
+}
+
+function navigateBack(fallbackPage) {
+  if (window.history.state?.recipeApp && window.history.state.page !== 'login') {
+    window.history.back();
+    return;
+  }
+  state.page = fallbackPage;
+  recordPageState({ replace: true });
+  render();
+}
+
+window.addEventListener('popstate', async (event) => {
+  const route = event.state;
+  if (!route?.recipeApp) return;
+  if (!state.userId) {
+    state.page = 'login';
+    render();
+    return;
+  }
+  if (route.page === 'detail' && route.slug && state.detail?.recipe?.slug !== route.slug) {
+    await openRecipe(route.slug, route.detailSource || 'search', {
+      pushHistory: false,
+      previousPage: route.previousPage || 'results',
+    });
+    return;
+  }
+  state.page = route.page;
+  state.previousPage = route.previousPage || 'search';
+  state.detailSource = route.detailSource || 'search';
+  if (state.page === 'favorites') {
+    try { await refreshFavorites(); } catch (error) { toast(error.message); }
+  }
+  render();
+});
+
 document.querySelector('.topbar').addEventListener('click', async (event) => {
   const logout = event.target.closest('[data-action="logout"]');
   if (logout) {
@@ -34,14 +86,14 @@ document.querySelector('.topbar').addEventListener('click', async (event) => {
   }
   const button = event.target.closest('[data-nav="settings"]');
   if (!button) return;
-  state.page = 'settings';
+  navigateTo('settings');
   render();
 });
 
 document.querySelector('.bottom-nav').addEventListener('click', async (event) => {
   const button = event.target.closest('[data-nav]');
   if (!button) return;
-  state.page = button.dataset.nav;
+  navigateTo(button.dataset.nav);
   if (state.page === 'favorites') await refreshFavorites();
   render();
 });
@@ -118,6 +170,8 @@ root.addEventListener('submit', async (event) => {
     state.userId = session.user.id;
     state.username = session.user.username;
     state.authError = '';
+    state.page = 'search';
+    recordPageState({ replace: true });
     await loadUserData();
   } catch (error) {
     state.authError = error.message;
@@ -456,6 +510,7 @@ async function boot() {
   state.bootstrap = null;
   state.settings = null;
   state.page = 'search';
+  recordPageState({ replace: true });
   render();
 }
 
@@ -504,6 +559,7 @@ async function runSearch() {
     state.resultFilter = 'all';
     state.previousPage = 'search';
     state.page = 'results';
+    recordPageState();
     await refreshFavorites();
     render();
   } catch (error) {
@@ -512,7 +568,7 @@ async function runSearch() {
   }
 }
 
-async function openRecipe(slug, source = 'search') {
+async function openRecipe(slug, source = 'search', { pushHistory = true, previousPage = state.page } = {}) {
   try {
     const body = { slug, servings: state.servings };
     if (source === 'search' && state.results.length) {
@@ -520,11 +576,12 @@ async function openRecipe(slug, source = 'search') {
       body.seasoning_ids = [...state.selectedSeasonings];
     }
     const detail = await api('/recipe-detail', { method: 'POST', body: JSON.stringify(body) });
-    state.previousPage = state.page;
+    state.previousPage = previousPage;
     state.detailSource = source;
     state.detail = detail;
     state.detailUnit = new Map();
     state.page = 'detail';
+    if (pushHistory) recordPageState();
     render();
   } catch (error) {
     toast(error.message);
@@ -617,7 +674,7 @@ root.addEventListener('change', async (event) => {
 root.addEventListener('click', async (event) => {
   const nav = event.target.closest('[data-nav]');
   if (nav) {
-    state.page = nav.dataset.nav;
+    navigateTo(nav.dataset.nav);
     if (state.page === 'favorites') await refreshFavorites();
     render();
     return;
@@ -667,8 +724,8 @@ root.addEventListener('click', async (event) => {
     render();
   }
   else if (action === 'run-search') await runSearch();
-  else if (action === 'back-search') { state.page = 'search'; render(); }
-  else if (action === 'detail-back') { state.page = state.previousPage; render(); }
+  else if (action === 'back-search') navigateBack('search');
+  else if (action === 'detail-back') navigateBack(state.previousPage);
   else if (action === 'clear-ingredients') { state.selectedIngredients.clear(); renderSearch(); }
   else if (action === 'clear-seasonings') { state.selectedSeasonings.clear(); renderSearch(); }
   else if (action === 'servings-down') { state.servings = Math.max(1, state.servings - 1); renderSearch(); }
