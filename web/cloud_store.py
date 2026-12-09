@@ -95,10 +95,11 @@ class CloudStore:
                     (user_id, username, salt, password_hash),
                 )
                 connection.execute("INSERT INTO recipe_profiles(user_id) VALUES(%s)", (user_id,))
-                connection.executemany(
-                    "INSERT INTO recipe_user_equipment(user_id,equipment_id) VALUES(%s,%s) ON CONFLICT DO NOTHING",
-                    [(user_id, equipment_id) for equipment_id in sorted(set(equipment_ids))],
-                )
+                with connection.cursor() as cursor:
+                    cursor.executemany(
+                        "INSERT INTO recipe_user_equipment(user_id,equipment_id) VALUES(%s,%s) ON CONFLICT DO NOTHING",
+                        [(user_id, equipment_id) for equipment_id in sorted(set(equipment_ids))],
+                    )
         except Exception as error:
             if getattr(error, "sqlstate", None) == "23505":
                 raise ValueError("這個帳號已被使用") from None
@@ -180,10 +181,11 @@ class CloudStore:
                 (user_id, taste_level, eats_spicy, default_servings),
             )
             connection.execute("DELETE FROM recipe_user_equipment WHERE user_id=%s", (user_id,))
-            connection.executemany(
-                "INSERT INTO recipe_user_equipment(user_id,equipment_id) VALUES(%s,%s) ON CONFLICT DO NOTHING",
-                [(user_id, equipment_id) for equipment_id in sorted(set(equipment_ids))],
-            )
+            with connection.cursor() as cursor:
+                cursor.executemany(
+                    "INSERT INTO recipe_user_equipment(user_id,equipment_id) VALUES(%s,%s) ON CONFLICT DO NOTHING",
+                    [(user_id, equipment_id) for equipment_id in sorted(set(equipment_ids))],
+                )
 
     def get_favorite_folder(self, user_id: str, recipe_slug: str) -> int | None:
         with self.connect() as connection:
