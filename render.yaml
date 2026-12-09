@@ -3,7 +3,7 @@ services:
     name: cai-jiu-duo-lian-preview
     runtime: python
     plan: free
-    buildCommand: python database/build_db.py --force
+    buildCommand: pip install -r requirements.txt && python database/build_db.py --force
     startCommand: python web/server.py
     healthCheckPath: /
     envVars:

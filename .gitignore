@@ -11,6 +11,9 @@ tmp/
 *.sqlite3-journal
 *.db-journal
 /data/auth.sqlite3
+/.env
+/.env.*
+!/.env.example
 
 # Common desktop noise
 .DS_Store

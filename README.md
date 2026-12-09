@@ -28,7 +28,7 @@ WHERE slug = 'tomato-egg';
 
 ## 使用者帳號
 
-網站提供帳號註冊、登入與登出。帳號名稱、密碼雜湊和登入工作階段保存在本機且已加入 Git 忽略的 `data/auth.sqlite3`；密碼以 PBKDF2-HMAC-SHA256 雜湊保存，不保存明文。第一次建立帳號會沿用原示範帳號的設定與收藏。登入狀態使用 HttpOnly、SameSite=Strict Cookie，七天後失效。此本機原型尚未提供忘記密碼或密碼重設功能。
+網站提供帳號註冊、登入與登出。沒有設定雲端資料庫時，帳號憑證和登入工作階段保存在本機且已加入 Git 忽略的 `data/auth.sqlite3`；密碼以 PBKDF2-HMAC-SHA256 雜湊保存，不保存明文。登入狀態使用 HttpOnly、SameSite=Strict Cookie，七天後失效。此原型尚未提供忘記密碼或密碼重設功能。
 
 ## AI 生成食譜草稿
 
@@ -36,14 +36,14 @@ WHERE slug = 'tomato-egg';
 
 ## 線上預覽（Render）
 
-本專案可透過 Render Blueprint 建立免費預覽服務。部署時會依 `database/schema.sql` 與 `database/seed.sql` 重建示範資料，不會使用或上傳本機的 `data/菜就多煉.sqlite3`。
+本專案可透過 Render Blueprint 建立免費網站服務。部署時會依 `database/schema.sql` 與 `database/seed.sql` 重建食譜目錄，不會使用或上傳本機的 `data/菜就多煉.sqlite3`。使用者資料可另外存到 Supabase PostgreSQL：在 Render Web Service 的 Environment 新增 `SUPABASE_DATABASE_URL`，值設為 Supabase Dashboard「Connect」提供的 PostgreSQL 連線 URI。建議使用 Shared Pooler 的 URI，並將密碼留在 Render 環境變數中，不要提交到 Git 或貼在聊天中。未設定時，程式使用本機 SQLite。
 
 1. 在 Render 連接此 GitHub 專案，使用 repository 內的 `render.yaml` 建立 Blueprint。
 2. 確認服務方案為 Free 後建立服務；部署完成後，Render 會提供 `https://<服務名稱>.onrender.com` 網址，可分享給同伴預覽。
 
-這是公開可連線的原型，登入帳號與資料庫檔案會放在服務主機上。Render Free 閒置後可能休眠，重啟或重新部署會重建示範資料，帳號登入資料和使用者設定也不保證保留；此原型未提供密碼重設或正式帳號復原功能，請勿使用重要或重複使用的密碼，也不要放入私密資料。
+Render Free 網站閒置時可能休眠；接上 Supabase 後，帳號、偏好設定、器具和收藏會保存在 PostgreSQL，而食譜目錄會由部署重新建立。本機或舊 Render SQLite 裡的帳號不會自動搬到 Supabase，請在完成連線後於雲端重新註冊。Supabase Free 資料庫有 500 MB 上限，低活動時可能在一週後暫停；暫停的專案可在一年內從 Dashboard 恢復。這是學習原型，請勿使用重要或重複使用的密碼，也不要放入私密資料。
 
-Render 官方說明：[Blueprint](https://render.com/docs/blueprint-spec)、[免費方案限制](https://render.com/docs/free)。
+Render 官方說明：[Blueprint](https://render.com/docs/blueprint-spec)、[免費方案限制](https://render.com/docs/free)。Supabase 官方說明：[Free 方案](https://supabase.com/docs/guides/platform/billing-on-supabase)、[Free 專案暫停與恢復](https://supabase.com/docs/guides/platform/free-project-pausing)、[Postgres 連線設定](https://supabase.com/docs/guides/database/connecting-to-postgres)。
 
 ## HowToCook 食譜資料
 

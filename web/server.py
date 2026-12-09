@@ -20,23 +20,27 @@ DATABASE_PATH = PROJECT_ROOT / "data" / "菜就多煉.sqlite3"
 AUTH_DATABASE_PATH = PROJECT_ROOT / "data" / "auth.sqlite3"
 SESSION_COOKIE = "recipe_session"
 SESSION_TTL_SECONDS = 7 * 24 * 60 * 60
+CLOUD_DATABASE_URL = os.environ.get("SUPABASE_DATABASE_URL", "").strip()
 sys.path.insert(0, str(PROJECT_ROOT))
 
 from web.auth import hash_password, hash_session_token, new_session_token, normalize_username, validate_password, verify_password  # noqa: E402
+from web.cloud_store import CloudStore  # noqa: E402
 from database.recipe_matcher import RecipeMatcher  # noqa: E402
+
+CLOUD_STORE = CloudStore(CLOUD_DATABASE_URL) if CLOUD_DATABASE_URL else None
 
 
 def connect_db() -> sqlite3.Connection:
     connection = sqlite3.connect(DATABASE_PATH)
     connection.row_factory = sqlite3.Row
     connection.execute("PRAGMA foreign_keys = ON")
+    columns = {row["name"] for row in connection.execute("PRAGMA table_info(recipes)")}
+    if "image_path" not in columns:
+        connection.execute("ALTER TABLE recipes ADD COLUMN image_path TEXT")
     return connection
 
 
 def connect_auth_db() -> sqlite3.Connection:
-    columns = {row["name"] for row in connection.execute("PRAGMA table_info(recipes)")}
-    if "image_path" not in columns:
-        connection.execute("ALTER TABLE recipes ADD COLUMN image_path TEXT")
     connection = sqlite3.connect(AUTH_DATABASE_PATH)
     connection.row_factory = sqlite3.Row
     connection.execute("PRAGMA foreign_keys = ON")
@@ -44,12 +48,19 @@ def connect_auth_db() -> sqlite3.Connection:
 
 
 def require_user(connection: sqlite3.Connection, user_id: str) -> None:
+    if CLOUD_STORE is not None:
+        if CLOUD_STORE.get_account_by_id(user_id) is None:
+            raise ValueError(f"找不到使用者：{user_id}")
+        return
     if connection.execute("SELECT 1 FROM users WHERE id = ?", (user_id,)).fetchone() is None:
         raise ValueError(f"找不到使用者：{user_id}")
 
 
 def ensure_auth_schema() -> None:
-    """Create a private, git-ignored database for account credentials/sessions."""
+    """Create account tables in the configured cloud database or local SQLite file."""
+    if CLOUD_STORE is not None:
+        CLOUD_STORE.ensure_schema()
+        return
     AUTH_DATABASE_PATH.parent.mkdir(parents=True, exist_ok=True)
     with connect_auth_db() as connection:
         connection.execute("""CREATE TABLE IF NOT EXISTS accounts (
@@ -66,6 +77,19 @@ def ensure_auth_schema() -> None:
             created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
         )""")
         connection.execute("CREATE INDEX IF NOT EXISTS idx_login_sessions_expiry ON login_sessions(expires_at)")
+
+
+def matcher_user_options(user_id: str) -> tuple[dict[str, object], int | None]:
+    if CLOUD_STORE is None:
+        return {"user_id": user_id}, None
+    profile = CLOUD_STORE.get_profile(user_id)
+    settings = profile["settings"]
+    return {
+        "user_id": None,
+        "available_equipment_ids": profile["equipment_ids"],
+        "taste_level": settings["taste_level"],
+        "eats_spicy": settings["eats_spicy"],
+    }, int(settings["default_servings"])
 
 
 class RecipeHandler(SimpleHTTPRequestHandler):
@@ -107,6 +131,8 @@ class RecipeHandler(SimpleHTTPRequestHandler):
             return None
         if not token or len(token) > 128:
             return None
+        if CLOUD_STORE is not None:
+            return CLOUD_STORE.session_user_id(token)
         with connect_auth_db() as connection:
             connection.execute("DELETE FROM login_sessions WHERE expires_at <= ?", (int(time.time()),))
             row = connection.execute(
@@ -120,8 +146,11 @@ class RecipeHandler(SimpleHTTPRequestHandler):
         if user_id is None:
             self.send_json({"authenticated": False})
             return
-        with connect_auth_db() as connection:
-            row = connection.execute("SELECT user_id, username FROM accounts WHERE user_id=?", (user_id,)).fetchone()
+        if CLOUD_STORE is not None:
+            row = CLOUD_STORE.get_account_by_id(user_id)
+        else:
+            with connect_auth_db() as connection:
+                row = connection.execute("SELECT user_id, username FROM accounts WHERE user_id=?", (user_id,)).fetchone()
         if row is None:
             self.send_json({"authenticated": False})
             return
@@ -130,12 +159,15 @@ class RecipeHandler(SimpleHTTPRequestHandler):
     def start_session(self, user_id: str) -> None:
         token = new_session_token()
         now = int(time.time())
-        with connect_auth_db() as connection:
-            connection.execute("DELETE FROM login_sessions WHERE expires_at <= ?", (now,))
-            connection.execute(
-                "INSERT INTO login_sessions(token_hash,user_id,expires_at) VALUES(?,?,?)",
-                (hash_session_token(token), user_id, now + SESSION_TTL_SECONDS),
-            )
+        if CLOUD_STORE is not None:
+            CLOUD_STORE.start_session(token, user_id, now + SESSION_TTL_SECONDS)
+        else:
+            with connect_auth_db() as connection:
+                connection.execute("DELETE FROM login_sessions WHERE expires_at <= ?", (now,))
+                connection.execute(
+                    "INSERT INTO login_sessions(token_hash,user_id,expires_at) VALUES(?,?,?)",
+                    (hash_session_token(token), user_id, now + SESSION_TTL_SECONDS),
+                )
         secure = "; Secure" if self.headers.get("X-Forwarded-Proto", "").lower() == "https" else ""
         cookie = f"{SESSION_COOKIE}={token}; Path=/; HttpOnly; SameSite=Strict; Max-Age={SESSION_TTL_SECONDS}{secure}"
         self.send_json({"authenticated": True}, headers={"Set-Cookie": cookie})
@@ -149,6 +181,28 @@ class RecipeHandler(SimpleHTTPRequestHandler):
             if not isinstance(raw_password, str) or not raw_password or len(raw_password) > 128:
                 raise ValueError("帳號或密碼不正確")
             password = raw_password
+
+        if CLOUD_STORE is not None:
+            if register:
+                if CLOUD_STORE.account_exists(username):
+                    raise ValueError("這個帳號已被使用")
+                salt, password_hash = hash_password(password)
+                with connect_db() as connection:
+                    default_equipment = [
+                        int(row[0])
+                        for row in connection.execute(
+                            "SELECT equipment_id FROM user_equipment WHERE user_id='demo-user'"
+                        )
+                    ]
+                user_id = str(uuid4())
+                CLOUD_STORE.create_account(user_id, username, salt, password_hash, default_equipment)
+            else:
+                row = CLOUD_STORE.get_account(username)
+                if row is None or not verify_password(password, row["password_salt"], row["password_hash"]):
+                    raise ValueError("帳號或密碼不正確")
+                user_id = str(row["user_id"])
+            self.start_session(user_id)
+            return
 
         if register:
             salt, password_hash = hash_password(password)
@@ -199,8 +253,11 @@ class RecipeHandler(SimpleHTTPRequestHandler):
             cookie = SimpleCookie()
             cookie.load(self.headers.get("Cookie", ""))
             token = cookie[SESSION_COOKIE].value
-            with connect_auth_db() as connection:
-                connection.execute("DELETE FROM login_sessions WHERE token_hash=?", (hash_session_token(token),))
+            if CLOUD_STORE is not None:
+                CLOUD_STORE.delete_session(token)
+            else:
+                with connect_auth_db() as connection:
+                    connection.execute("DELETE FROM login_sessions WHERE token_hash=?", (hash_session_token(token),))
         secure = "; Secure" if self.headers.get("X-Forwarded-Proto", "").lower() == "https" else ""
         clear_cookie = f"{SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0{secure}"
         self.send_json({"logged_out": True}, headers={"Set-Cookie": clear_cookie})
@@ -295,14 +352,25 @@ class RecipeHandler(SimpleHTTPRequestHandler):
             self.send_json({"error": f"伺服器發生錯誤：{error}"}, 500)
 
     def get_bootstrap(self, user_id: str) -> None:
+        cloud_profile = CLOUD_STORE.get_profile(user_id) if CLOUD_STORE is not None else None
         with connect_db() as connection:
             require_user(connection, user_id)
-            settings = connection.execute(
-                "SELECT taste_level, eats_spicy, default_servings FROM personal_settings WHERE user_id = ?",
-                (user_id,),
-            ).fetchone()
-            if settings is None:
-                settings = {"taste_level": "medium", "eats_spicy": 0, "default_servings": 2}
+            if cloud_profile is None:
+                settings = connection.execute(
+                    "SELECT taste_level, eats_spicy, default_servings FROM personal_settings WHERE user_id = ?",
+                    (user_id,),
+                ).fetchone()
+                if settings is None:
+                    settings = {"taste_level": "medium", "eats_spicy": 0, "default_servings": 2}
+                equipment_ids = [
+                    row[0]
+                    for row in connection.execute(
+                        "SELECT equipment_id FROM user_equipment WHERE user_id = ?", (user_id,)
+                    )
+                ]
+            else:
+                settings = cloud_profile["settings"]
+                equipment_ids = cloud_profile["equipment_ids"]
             payload = {
                 "user_id": user_id,
                 "settings": {
@@ -310,12 +378,7 @@ class RecipeHandler(SimpleHTTPRequestHandler):
                     "eats_spicy": bool(settings["eats_spicy"]),
                     "default_servings": int(settings["default_servings"]),
                 },
-                "equipment_ids": [
-                    row[0]
-                    for row in connection.execute(
-                        "SELECT equipment_id FROM user_equipment WHERE user_id = ?", (user_id,)
-                    )
-                ],
+                "equipment_ids": equipment_ids,
                 "equipment": [dict(row) for row in connection.execute(
                     "SELECT id, name, category FROM equipment ORDER BY category, id"
                 )],
@@ -341,6 +404,10 @@ class RecipeHandler(SimpleHTTPRequestHandler):
             raise ValueError("預設份數需介於 1 至 20")
         if not isinstance(equipment_ids, list) or any(type(item) is not int for item in equipment_ids):
             raise ValueError("器具清單格式錯誤")
+        if CLOUD_STORE is not None:
+            CLOUD_STORE.save_profile(user_id, taste_level, eats_spicy, servings, equipment_ids)
+            self.send_json({"saved": True})
+            return
         with connect_db() as connection:
             require_user(connection, user_id)
             connection.execute(
@@ -364,9 +431,12 @@ class RecipeHandler(SimpleHTTPRequestHandler):
         servings = body.get("servings")
         if not isinstance(ingredient_ids, list) or not isinstance(seasoning_ids, list):
             raise ValueError("食材與調味料請使用清單格式")
+        user_options, default_servings = matcher_user_options(user_id)
+        if servings is None and default_servings is not None:
+            servings = default_servings
         with RecipeMatcher.from_path(DATABASE_PATH) as matcher:
             results = matcher.match(
-                user_id=user_id,
+                **user_options,
                 available_ingredient_ids=ingredient_ids,
                 available_seasoning_ids=seasoning_ids,
                 cuisine_filter=str(body.get("cuisine_filter", "any")),
@@ -376,6 +446,7 @@ class RecipeHandler(SimpleHTTPRequestHandler):
 
     def post_recipe_detail(self, body: dict[str, object], user_id: str) -> None:
         slug = str(body.get("slug", ""))
+        favorite_folder_id = None
         with connect_db() as connection:
             require_user(connection, user_id)
             recipe = connection.execute("SELECT * FROM recipes WHERE slug = ?", (slug,)).fetchone()
@@ -411,21 +482,30 @@ class RecipeHandler(SimpleHTTPRequestHandler):
                 "SELECT step_number, instruction, duration_min FROM recipe_steps WHERE recipe_id=? ORDER BY step_number",
                 (recipe["id"],),
             )]
-            favorite = connection.execute(
-                "SELECT folder_id FROM recipe_favorites WHERE user_id=? AND recipe_id=?",
-                (user_id, recipe["id"]),
-            ).fetchone()
+            if CLOUD_STORE is None:
+                favorite = connection.execute(
+                    "SELECT folder_id FROM recipe_favorites WHERE user_id=? AND recipe_id=?",
+                    (user_id, recipe["id"]),
+                ).fetchone()
+                favorite_folder_id = favorite["folder_id"] if favorite else None
+
+        if CLOUD_STORE is not None:
+            favorite_folder_id = CLOUD_STORE.get_favorite_folder(user_id, slug)
 
         available_ingredients = body.get("ingredient_ids", [item["ingredient_id"] for item in ingredients])
         available_seasonings = body.get("seasoning_ids", [item["seasoning_id"] for item in seasonings])
+        user_options, default_servings = matcher_user_options(user_id)
+        servings = body.get("servings")
+        if servings is None and default_servings is not None:
+            servings = default_servings
         with RecipeMatcher.from_path(DATABASE_PATH) as matcher:
             match = next(
                 item for item in matcher.match(
-                    user_id=user_id,
+                    **user_options,
                     available_ingredient_ids=available_ingredients,
                     available_seasoning_ids=available_seasonings,
                     cuisine_filter=str(recipe["cuisine_type"]),
-                    servings=body.get("servings"),
+                    servings=servings,
                 ) if item["slug"] == slug
             )
         self.send_json({
@@ -433,6 +513,7 @@ class RecipeHandler(SimpleHTTPRequestHandler):
                 "id": recipe["id"], "slug": recipe["slug"], "name": recipe["name"],
                 "cuisine_type": recipe["cuisine_type"], "description": recipe["description"],
                 "cook_time_min": recipe["cook_time_min"], "base_servings": recipe["base_servings"],
+                "image_path": recipe["image_path"],
                 "source_name": recipe["source_name"], "source_url": recipe["source_url"],
                 "source_license": recipe["source_license"],
             },
@@ -443,11 +524,14 @@ class RecipeHandler(SimpleHTTPRequestHandler):
                 for group_id, options in equipment_groups.items()
             ],
             "steps": steps,
-            "favorite_folder_id": favorite["folder_id"] if favorite else None,
+            "favorite_folder_id": favorite_folder_id,
             "match": match,
         })
 
     def get_folders(self, user_id: str) -> None:
+        if CLOUD_STORE is not None:
+            self.send_json({"folders": CLOUD_STORE.list_folders(user_id)})
+            return
         with connect_db() as connection:
             require_user(connection, user_id)
             folders = [dict(row) for row in connection.execute(
@@ -459,6 +543,34 @@ class RecipeHandler(SimpleHTTPRequestHandler):
         self.send_json({"folders": folders})
 
     def get_favorites(self, user_id: str, folder_id_value: str | None) -> None:
+        if CLOUD_STORE is not None:
+            folder_id = None
+            if folder_id_value not in (None, "all", ""):
+                folder_id = int(folder_id_value)
+            stored = CLOUD_STORE.list_favorites(user_id, folder_id)
+            if not stored:
+                self.send_json({"favorites": []})
+                return
+            slugs = [item["recipe_slug"] for item in stored]
+            placeholders = ",".join("?" for _ in slugs)
+            with connect_db() as connection:
+                rows = connection.execute(
+                    f"""SELECT id,slug,name,cuisine_type,description,cook_time_min,base_servings,image_path
+                        FROM recipes WHERE slug IN ({placeholders})""",
+                    slugs,
+                ).fetchall()
+            recipes = {row["slug"]: dict(row) for row in rows}
+            favorites = []
+            for item in stored:
+                recipe = recipes.get(item["recipe_slug"])
+                if recipe is not None:
+                    favorites.append({
+                        **recipe,
+                        "folder_id": item["folder_id"],
+                        "folder_name": item["folder_name"],
+                    })
+            self.send_json({"favorites": favorites})
+            return
         with connect_db() as connection:
             require_user(connection, user_id)
             sql = """SELECT r.id, r.slug, r.name, r.cuisine_type, r.description,
@@ -479,6 +591,10 @@ class RecipeHandler(SimpleHTTPRequestHandler):
         name = " ".join(str(body.get("name", "")).split())
         if not name or len(name) > 24:
             raise ValueError("資料夾名稱請填 1 至 24 個字")
+        if CLOUD_STORE is not None:
+            folder_id = CLOUD_STORE.create_folder(user_id, name)
+            self.send_json({"id": folder_id, "name": name}, 201)
+            return
         with connect_db() as connection:
             require_user(connection, user_id)
             cursor = connection.execute(
@@ -489,6 +605,11 @@ class RecipeHandler(SimpleHTTPRequestHandler):
 
     def delete_folder(self, folder_id_value: str, user_id: str) -> None:
         folder_id = int(folder_id_value)
+        if CLOUD_STORE is not None:
+            if not CLOUD_STORE.delete_folder(user_id, folder_id):
+                raise ValueError("找不到這個收藏資料夾")
+            self.send_json({"deleted": True})
+            return
         with connect_db() as connection:
             cursor = connection.execute(
                 "DELETE FROM favorite_folders WHERE id=? AND user_id=?", (folder_id, user_id)
@@ -505,6 +626,10 @@ class RecipeHandler(SimpleHTTPRequestHandler):
             recipe = connection.execute("SELECT id FROM recipes WHERE slug=?", (recipe_slug,)).fetchone()
             if recipe is None:
                 raise ValueError("找不到這道食譜")
+            if CLOUD_STORE is not None:
+                CLOUD_STORE.save_favorite(user_id, recipe_slug, folder_id)
+                self.send_json({"saved": True})
+                return
             if folder_id is not None:
                 owned = connection.execute(
                     "SELECT 1 FROM favorite_folders WHERE id=? AND user_id=?", (folder_id, user_id)
@@ -513,13 +638,16 @@ class RecipeHandler(SimpleHTTPRequestHandler):
                     raise ValueError("收藏資料夾不存在")
             connection.execute(
                 """INSERT INTO recipe_favorites (user_id, recipe_id, folder_id) VALUES (?, ?, ?)
-                "image_path": recipe["image_path"],
                    ON CONFLICT(user_id, recipe_id) DO UPDATE SET folder_id=excluded.folder_id""",
                 (user_id, recipe["id"], folder_id),
             )
         self.send_json({"saved": True})
 
     def delete_favorite(self, recipe_slug: str, user_id: str) -> None:
+        if CLOUD_STORE is not None:
+            removed = CLOUD_STORE.delete_favorite(user_id, recipe_slug)
+            self.send_json({"saved": False, "removed": removed})
+            return
         with connect_db() as connection:
             cursor = connection.execute(
                 """DELETE FROM recipe_favorites WHERE user_id=?
