@@ -90,7 +90,7 @@ function renderLogin() {
         <label class="auth-label" for="auth-username">帳號</label>
         <input class="auth-input" id="auth-username" name="username" type="text" minlength="3" maxlength="32" pattern="[A-Za-z0-9_.-]+" autocomplete="username" placeholder="3–32 字元，可用英文、數字、. _ -" required>
         <label class="auth-label" for="auth-password">密碼</label>
-        <input class="auth-input" id="auth-password" name="password" type="password" minlength="${registering ? 10 : 1}" maxlength="128" autocomplete="${registering ? 'new-password' : 'current-password'}" placeholder="${registering ? '至少 10 個字元' : '輸入密碼'}" required>
+        <input class="auth-input" id="auth-password" name="password" type="password" minlength="${registering ? 5 : 1}" maxlength="128" autocomplete="${registering ? 'new-password' : 'current-password'}" placeholder="${registering ? '至少 5 個字元' : '輸入密碼'}" required>
         ${state.authError ? `<p class="auth-error" role="alert">${escapeHtml(state.authError)}</p>` : ''}
         <button class="primary-button auth-submit" type="submit">${registering ? '建立帳號並登入' : '登入'} <span aria-hidden="true">→</span></button>
         <button class="auth-switch" data-action="toggle-auth" type="button">${registering ? '已經有帳號？登入' : '還沒有帳號？建立帳號'}</button>

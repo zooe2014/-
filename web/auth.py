@@ -20,8 +20,8 @@ def normalize_username(value: object) -> str:
 
 
 def validate_password(value: object) -> str:
-    if not isinstance(value, str) or len(value) < 10 or len(value) > 128:
-        raise ValueError("密碼長度需為 10–128 個字元")
+    if not isinstance(value, str) or len(value) < 5 or len(value) > 128:
+        raise ValueError("密碼長度需為 5–128 個字元")
     if not value.strip():
         raise ValueError("密碼不能只有空白")
     return value
