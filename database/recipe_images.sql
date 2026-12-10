@@ -594,3 +594,15 @@ WHERE slug = 'user-stir-fried-cabbage';
 UPDATE recipes
 SET image_path = '/images/recipes/紅燒肉.png'
 WHERE slug = 'user-taiwanese-braised-pork';
+
+UPDATE recipes
+SET image_path = '/images/recipes/泡芙.png'
+WHERE slug = 'docx-40340ca561205546';
+
+UPDATE recipes
+SET image_path = '/images/recipes/披薩.png'
+WHERE slug = 'docx-3392f5b2a66c854a';
+
+UPDATE recipes
+SET image_path = '/images/recipes/泡菜鍋.jpg'
+WHERE slug = 'docx-ac364b6f61229fe7';
