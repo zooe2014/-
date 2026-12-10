@@ -12,6 +12,7 @@ from database.import_howtocook import import_recipes  # noqa: E402
 from database.import_user_recipes import import_recipes as import_user_recipes  # noqa: E402
 from database.import_generated_recipes import import_recipes as import_generated_recipes  # noqa: E402
 from database.import_docx_recipes import import_recipes as import_docx_recipes  # noqa: E402
+from database.import_docx_substitutions import import_substitutions as import_docx_substitutions  # noqa: E402
 DB_PATH = ROOT / "data" / "菜就多煉.sqlite3"
 SCHEMA_PATH = Path(__file__).with_name("schema.sql")
 SEED_PATH = Path(__file__).with_name("seed.sql")
@@ -41,6 +42,7 @@ def main() -> None:
         import_user_recipes(connection)
         import_generated_recipes(connection)
         import_docx_recipes(connection)
+        import_docx_substitutions(connection)
         connection.executescript(RECIPE_IMAGES_PATH.read_text(encoding="utf-8"))
         connection.commit()
     finally:

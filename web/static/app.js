@@ -9,6 +9,7 @@ const state = {
   selectedIngredients: new Set(),
   selectedSeasonings: new Set(),
   ingredientQuery: '',
+  seasoningQuery: '',
   cuisine: 'any',
   servings: 2,
   page: 'search',
@@ -241,8 +242,10 @@ function navHeader(eyebrow, title, subtitle) {
 
 function renderIngredientOptions() {
   const search = state.ingredientQuery.trim().toLocaleLowerCase();
-  const ingredients = state.bootstrap.ingredients.filter((item) =>
+  const matched = state.bootstrap.ingredients.filter((item) =>
     !search || `${item.name} ${item.category}`.toLocaleLowerCase().includes(search));
+  const selected = matched.filter((item) => state.selectedIngredients.has(item.id));
+  const ingredients = [...selected, ...matched.filter((item) => !state.selectedIngredients.has(item.id)).slice(0, Math.max(0, 20 - selected.length))];
   const categories = [...new Set(ingredients.map((item) => item.category))];
   return categories.length ? categories.map((category) => `
     <div class="category-title">${escapeHtml(category)}</div>
@@ -250,6 +253,16 @@ function renderIngredientOptions() {
       <button class="chip ${state.selectedIngredients.has(item.id) ? 'selected' : ''}" data-ingredient="${item.id}" aria-pressed="${state.selectedIngredients.has(item.id)}">${escapeHtml(item.name)}</button>
     `).join('')}</div>
   `).join('') : '<div class="empty-filter">找不到符合的食材，可以試試別的名稱。</div>';
+}
+
+function renderSeasoningOptions() {
+  const search = state.seasoningQuery.trim().toLocaleLowerCase();
+  const matched = state.bootstrap.seasonings.filter((item) => !search || item.name.toLocaleLowerCase().includes(search));
+  const selected = matched.filter((item) => state.selectedSeasonings.has(item.id));
+  const seasonings = [...selected, ...matched.filter((item) => !state.selectedSeasonings.has(item.id)).slice(0, Math.max(0, 20 - selected.length))];
+  return seasonings.length ? seasonings.map((item) => `
+    <button class="chip ${state.selectedSeasonings.has(item.id) ? 'selected' : ''} ${item.is_spicy && state.selectedSeasonings.has(item.id) ? 'danger-selected' : ''}" data-seasoning="${item.id}" aria-pressed="${state.selectedSeasonings.has(item.id)}">${escapeHtml(item.name)}${item.is_spicy ? ' 🌶' : ''}</button>
+  `).join('') : '<div class="empty-filter">找不到符合的調味料，試試其他名稱。</div>';
 }
 
 function renderSearch() {
@@ -268,7 +281,7 @@ function renderSearch() {
 
     <section class="section-card">
       <div class="section-head">
-        <div><h2>🥬 現有食材</h2><p>可搜尋食材名稱或分類</p></div>
+        <div><h2>🥬 現有食材</h2><p>先顯示約 20 項，可搜尋其他食材</p></div>
         <span class="count-note">已選 ${state.selectedIngredients.size} 項</span>
       </div>
       <input class="field-search" id="ingredient-search" type="search" placeholder="搜尋食材，例如：豆腐、蔬菜" value="${escapeHtml(state.ingredientQuery)}">
@@ -277,10 +290,9 @@ function renderSearch() {
     </section>
 
     <section class="section-card">
-      <div class="section-head"><div><h2>🧂 現有調味料</h2><p>只勾選家裡目前有的調味料</p></div><span class="count-note">已選 ${state.selectedSeasonings.size} 項</span></div>
-      <div class="chip-list">${state.bootstrap.seasonings.map((item) => `
-        <button class="chip ${state.selectedSeasonings.has(item.id) ? 'selected' : ''} ${item.is_spicy && state.selectedSeasonings.has(item.id) ? 'danger-selected' : ''}" data-seasoning="${item.id}" aria-pressed="${state.selectedSeasonings.has(item.id)}">${escapeHtml(item.name)}${item.is_spicy ? ' 🌶' : ''}</button>
-      `).join('')}</div>
+      <div class="section-head"><div><h2>🧂 現有調味料</h2><p>先顯示約 20 項，可搜尋其他調味料</p></div><span class="count-note">已選 ${state.selectedSeasonings.size} 項</span></div>
+      <input class="field-search" id="seasoning-search" type="search" placeholder="搜尋調味料，例如：醬油、胡椒" value="${escapeHtml(state.seasoningQuery)}">
+      <div id="seasoning-options" class="chip-list">${renderSeasoningOptions()}</div>
       <div class="selection-summary"><span>${selectedSeasoningNames.length ? `已選：${escapeHtml(selectedSeasoningNames.join('、'))}` : '調味料會另外比對並提示缺少項目。'}</span><button class="text-button" data-action="clear-seasonings">清除</button></div>
     </section>
 
@@ -303,14 +315,12 @@ function renderSearch() {
 }
 
 function filterLabel(filter) {
-  return ({ all: '全部推薦', complete: '食材齊全', substitute: '有替代食材', missing: '需準備材料', equipment: '器具不適用' })[filter];
+  return ({ all: '全部推薦', complete: '食材齊全', equipment: '器具不適用' })[filter];
 }
 
 function filteredResults() {
   return state.results.filter((recipe) => {
     if (state.resultFilter === 'complete') return recipe.ingredients_complete;
-    if (state.resultFilter === 'substitute') return recipe.ingredient_status === 'substitution_available';
-    if (state.resultFilter === 'missing') return recipe.missing_materials.length > 0;
     if (state.resultFilter === 'equipment') return !recipe.equipment_compatible;
     return true;
   });
@@ -330,8 +340,8 @@ function resultCard(recipe, favoriteSlugs) {
   const optionalMissing = recipe.missing_materials.filter((item) => !item.required);
   const visibleRequired = requiredMissing.slice(0, 3).map((item) => item.name);
   const visibleOptional = optionalMissing.slice(0, 2).map((item) => item.name);
-  const alternatives = recipe.missing_ingredients.flatMap((item) =>
-    item.available_substitutes.filter((sub) => sub.available).map((sub) => `${item.name}可用${sub.name}替代`));
+  const alternatives = recipe.missing_materials.flatMap((item) =>
+    (item.available_substitutes || []).filter((sub) => sub.available).map((sub) => `${item.name}可用${sub.name}替代`));
   return `
     <article class="recipe-card" data-open-recipe="${escapeHtml(recipe.slug)}">
       <div class="recipe-card-top">
@@ -363,7 +373,7 @@ function renderResults() {
     <button class="detail-back" data-action="back-search">← 修改搜尋條件</button>
     ${navHeader('STEP 03 · 推薦食譜', '找到這些料理', `依照${state.selectedIngredients.size} 項食材、${state.selectedSeasonings.size} 項調味料與目前器具排序。`)}
     <div class="result-toolbar"><span class="result-count">${recipes.length} 道符合目前篩選</span><span class="sort-label">推薦分數由高至低 ↓</span></div>
-    <div class="filter-strip">${['all', 'complete', 'substitute', 'missing', 'equipment'].map((filter) => `<button class="filter-chip ${state.resultFilter === filter ? 'active' : ''}" data-result-filter="${filter}">${filterLabel(filter)}</button>`).join('')}</div>
+    <div class="filter-strip">${['all', 'complete', 'equipment'].map((filter) => `<button class="filter-chip ${state.resultFilter === filter ? 'active' : ''}" data-result-filter="${filter}">${filterLabel(filter)}</button>`).join('')}</div>
     <div class="recipe-list">${recipes.length ? recipes.map((recipe) => resultCard(recipe, favoriteSlugs)).join('') : `
       <div class="empty-state"><div class="empty-icon">🍲</div><h3>目前沒有符合條件的食譜</h3><p>可以調整已選食材、調味料、料理類型或結果篩選，再試一次。</p><button class="secondary-button" data-action="back-search">調整搜尋條件</button></div>
     `}</div>
@@ -373,7 +383,7 @@ function renderResults() {
 function renderSettings() {
   const equipmentByCategory = {
     appliance: ['家電／爐具', state.bootstrap.equipment.filter((item) => item.category === 'appliance')],
-    cookware: ['鍋具', state.bootstrap.equipment.filter((item) => item.category === 'cookware')],
+    cookware: ['器具', state.bootstrap.equipment.filter((item) => item.category === 'cookware')],
     tool: ['工具', state.bootstrap.equipment.filter((item) => item.category === 'tool')],
   };
   root.innerHTML = `
@@ -445,6 +455,7 @@ function renderDetail() {
   const favorite = currentFavoriteSlugs().has(recipe.slug);
   const matched = new Set(match.matched_ingredients);
   const missingById = new Map(match.missing_ingredients.map((item) => [item.id, item]));
+  const missingSeasoningById = new Map(match.missing_seasonings.map((item) => [item.id, item]));
   const currentUnit = state.detailUnit;
   const units = [['g','克'],['tsp','茶匙'],['tbsp','湯匙'],['ml','毫升']];
   root.innerHTML = `
@@ -454,7 +465,7 @@ function renderDetail() {
       <div><div class="eyebrow">STEP 04 · 食譜詳情</div><h1>${escapeHtml(recipe.name)}</h1><p>${recipeTime(recipe.cook_time_min)}　·　${recipe.base_servings_text ? `原食譜份量：${escapeHtml(recipe.base_servings_text)}` : match.requested_servings == null ? '份量未註明（用量不換算）' : `${match.requested_servings} 人份`}　·　${escapeHtml(recipe.cuisine_label || cuisineLabel(recipe.cuisine_type))}</p></div>
     </section>
     ${recipe.source_url ? `<p class="helper-text">食譜來源：<a href="${escapeHtml(recipe.source_url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(recipe.source_name)}（${escapeHtml(recipe.source_license || '授權資訊未註明')}）</a></p>` : ''}
-    ${match.missing_ingredients.filter((item) => item.available_substitutes.length).map((item) => `
+    ${[...match.missing_ingredients, ...match.missing_seasonings].filter((item) => (item.available_substitutes || []).length).map((item) => `
       <div class="substitute-banner">↔ 缺少<strong>${escapeHtml(item.name)}</strong>：${item.available_substitutes.map((sub) => `${escapeHtml(sub.name)}${sub.available ? '（你有）' : '（可準備）'}${sub.cooking_adjustment ? `，${escapeHtml(sub.cooking_adjustment)}` : ''}`).join('；')}</div>
     `).join('')}
     <section class="detail-section">
@@ -474,13 +485,16 @@ function renderDetail() {
         const amount = item.unit === 'as_needed' || item.base_amount == null ? (item.quantity_text || item.amount) : (availableValue ?? item.amount);
         const displayUnit = availableValue ? chosen : item.unit;
         const warning = !availableValue && chosen !== item.unit ? item.unavailable_conversions[chosen] : '';
-        return `<div class="seasoning-line"><div><span class="ingredient-name">${escapeHtml(item.name)}${item.spicy ? ' 🌶' : ''}</span>${item.omitted_for_preference ? '<span class="ingredient-note">依你的設定不加辣</span>' : ''}${warning ? `<span class="ingredient-note">${escapeHtml(warning)}</span>` : ''}</div><div class="seasoning-amount"><strong>${escapeHtml(amount)}${item.unit === 'as_needed' || item.base_amount == null ? '' : ` ${escapeHtml(displayUnit)}`}</strong>${item.unit === 'as_needed' ? '' : ` <select class="detail-unit-select" data-unit-id="${item.id}" aria-label="${escapeHtml(item.name)}的顯示單位">${units.map(([unit, label]) => `<option value="${unit}" ${chosen === unit ? 'selected' : ''} ${item.equivalents[unit] === undefined ? 'disabled' : ''}>${label}</option>`).join('')}</select>`}</div></div>`;
+        const missing = missingSeasoningById.get(item.id);
+        const alternatives = missing?.available_substitutes?.length ? `<span class="ingredient-note">替代：${missing.available_substitutes.map((sub) => `${escapeHtml(sub.name)}${sub.available ? '（手邊有）' : ''}`).join('、')}</span>` : '';
+        const status = !missing ? '<span class="mini-tag">手邊有</span>' : missing.required ? '<span class="mini-tag red">必要 · 缺少</span>' : '<span class="mini-tag gold">可省略 · 缺少</span>';
+        return `<div class="seasoning-line"><div><span class="ingredient-name">${escapeHtml(item.name)}${item.spicy ? ' 🌶' : ''}</span>${status}${item.omitted_for_preference ? '<span class="ingredient-note">依你的設定不加辣</span>' : ''}${alternatives}${warning ? `<span class="ingredient-note">${escapeHtml(warning)}</span>` : ''}</div><div class="seasoning-amount"><strong>${escapeHtml(amount)}${item.unit === 'as_needed' || item.base_amount == null ? '' : ` ${escapeHtml(displayUnit)}`}</strong>${item.unit === 'as_needed' ? '' : ` <select class="detail-unit-select" data-unit-id="${item.id}" aria-label="${escapeHtml(item.name)}的顯示單位">${units.map(([unit, label]) => `<option value="${unit}" ${chosen === unit ? 'selected' : ''} ${item.equivalents[unit] === undefined ? 'disabled' : ''}>${label}</option>`).join('')}</select>`}</div></div>`;
       }).join('')}
       <p class="helper-text">克數與體積需有該調味料的已確認密度才能互換；資料不足時保留原單位。</p>
     </section>
     <section class="detail-section">
       <h2>適用器具 <small>${match.equipment_status === 'compatible' ? '目前器具可製作' : '目前器具不適用'}</small></h2>
-      ${equipment_groups.map((group, index) => `<div class="ingredient-line"><span>${index === 0 ? '熱源' : `需求 ${index + 1}`}</span><span class="ingredient-amount">${group.options.map((option) => escapeHtml(option.name)).join(' ／ ')}</span></div>`).join('')}
+      ${equipment_groups.map((group, index) => `<div class="ingredient-line"><span>${index === 0 ? '器具' : `需求 ${index + 1}`}</span><span class="ingredient-amount">${group.options.map((option) => escapeHtml(option.name)).join(' ／ ')}</span></div>`).join('')}
     </section>
     <section class="detail-section"><h2>步驟料理 <small>${steps.length} 個步驟</small></h2>
       ${steps.map((step) => `<div class="step-row"><span class="step-number">${step.step_number}</span><div class="step-text">${escapeHtml(step.instruction)}${step.duration_min ? `<span class="step-time">約 ${step.duration_min} 分鐘</span>` : ''}</div></div>`).join('')}
@@ -651,6 +665,11 @@ root.addEventListener('input', (event) => {
     if (event.isComposing) return;
     const options = document.querySelector('#ingredient-options');
     if (options) options.innerHTML = renderIngredientOptions();
+  } else if (event.target.id === 'seasoning-search') {
+    state.seasoningQuery = event.target.value;
+    if (event.isComposing) return;
+    const options = document.querySelector('#seasoning-options');
+    if (options) options.innerHTML = renderSeasoningOptions();
   }
 });
 
@@ -659,6 +678,10 @@ root.addEventListener('compositionend', (event) => {
     state.ingredientQuery = event.target.value;
     const options = document.querySelector('#ingredient-options');
     if (options) options.innerHTML = renderIngredientOptions();
+  } else if (event.target.id === 'seasoning-search') {
+    state.seasoningQuery = event.target.value;
+    const options = document.querySelector('#seasoning-options');
+    if (options) options.innerHTML = renderSeasoningOptions();
   }
 });
 

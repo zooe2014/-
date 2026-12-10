@@ -18,7 +18,8 @@
       "選擇蒸炸模式200°C ，烹調35 分鐘。/ 烤箱40分鐘"
     ],
     "image_file": "密汁叉燒.jpg",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 48
   },
   {
     "name": "黑糖糕",
@@ -45,7 +46,8 @@
       "請使用蒸炸功能，設定160°C、30分鐘。可從透明視窗觀察膨脹和上色情況。"
     ],
     "image_file": "黑糖糕.jpg",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 55
   },
   {
     "name": "巴斯克乳酪蛋糕",
@@ -70,7 +72,8 @@
       "氣炸鍋先預熱200度5分鐘後，再以180度烤10～13分鐘，(烤箱210～230°C，烘烤 20～40 分鐘)表面微焦可依自己喜愛的焦度調整時間；烤完後放置於氣炸鍋內悶15-20分鐘，再於室內退溫後，冰箱冷藏4小時以上即可食用，這樣中間會是軟心的膏狀的口感，若想要冰沙或冰淇淋口感可放冷凍保存。"
     ],
     "image_file": null,
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 93
   },
   {
     "name": "地瓜薯條",
@@ -94,7 +97,8 @@
       "放入氣炸鍋，設定 180°C 先蒸炸約 12～15 分鐘使內部熟透鬆軟，最後可將溫度拉至 200°C 氣炸 3～5 分鐘逼出金黃酥脆外皮。"
     ],
     "image_file": "地瓜薯條.jpg",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 23
   },
   {
     "name": "蒜味奶油蝦",
@@ -120,7 +124,8 @@
       "完成後撒上黑胡椒粉，即可上桌享用。"
     ],
     "image_file": "蒜味奶油蝦.jpg",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 20
   },
   {
     "name": "焗烤雞肉燉飯",
@@ -144,7 +149,8 @@
       "放進氣炸鍋設定 180°C、40分鐘 / 烤箱40分鐘"
     ],
     "image_file": "焗烤雞肉燉飯.jpg",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 50
   },
   {
     "name": "氣炸椰香咖哩炸雞",
@@ -168,7 +174,8 @@
       "以180度氣炸15分鐘（中途要翻面）/ 烤箱20分鐘"
     ],
     "image_file": "椰香咖哩炸雞.jpg",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 28
   },
   {
     "name": "布朗尼",
@@ -192,7 +199,8 @@
       "倒入模具放進氣炸鍋，以 160°C 氣炸 18 分鐘/烤箱烘烤約 20～30 分鐘"
     ],
     "image_file": "布朗尼.jpg",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 38
   },
   {
     "name": "煲仔飯",
@@ -224,7 +232,8 @@
       "將米飯置於盤中，淋上些許煲仔飯醬汁，再將臘腸、肝腸、蔬菜、荷包蛋、蒜苗等擺盤完成"
     ],
     "image_file": "煲仔飯.jpg",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 50
   },
   {
     "name": "可麗露",
@@ -253,7 +262,8 @@
       "將麵糊倒入抹油的模具，放入烤箱以 220°C 烘烤 15 分鐘，再降至 180°C 烘烤約 45～55 分鐘。"
     ],
     "image_file": "可麗露.png",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 85
   },
   {
     "name": "原味泡芙",
@@ -282,7 +292,8 @@
       "鮮奶油加入細砂糖打發，泡芙放涼後填入內餡。"
     ],
     "image_file": null,
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 65
   },
   {
     "name": "檸檬塔",
@@ -316,7 +327,8 @@
       "將檸檬餡倒入塔皮，冷藏至少 2 小時即可。"
     ],
     "image_file": "檸檬塔.png",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 38
   },
   {
     "name": "草莓大福",
@@ -344,7 +356,8 @@
       "收口捏緊即可。"
     ],
     "image_file": "草莓大福.png",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 30
   },
   {
     "name": "日式團子",
@@ -375,7 +388,8 @@
       "團子放入平底鍋稍微煎至表面上色，淋上醬汁即可。"
     ],
     "image_file": "日式團子.png",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 28
   },
   {
     "name": "蜂蜜蛋糕",
@@ -402,7 +416,8 @@
       "放入烤箱以 170°C 烘烤約 30～35 分鐘，確認熟透即可。"
     ],
     "image_file": "蜂蜜蛋糕.png",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 50
   },
   {
     "name": "豆花",
@@ -431,7 +446,8 @@
       "糖水放涼後，搭配豆花食用。"
     ],
     "image_file": "豆花.png",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 10
   },
   {
     "name": "燒麻糬",
@@ -459,7 +475,8 @@
       "將煎好的麻糬裹上花生糖粉或芝麻粉即可。"
     ],
     "image_file": "燒麻糬.png",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 23
   },
   {
     "name": "可頌",
@@ -490,7 +507,8 @@
       "表面刷上蛋液，放入烤箱以 200°C 烘烤約 15～20 分鐘。"
     ],
     "image_file": "可頌.png",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 48
   },
   {
     "name": "司康",
@@ -518,7 +536,8 @@
       "放入烤箱以 190°C 烘烤約 15～20 分鐘，至表面金黃。"
     ],
     "image_file": "司康.png",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 33
   },
   {
     "name": "巧克力蛋糕",
@@ -546,7 +565,8 @@
       "放入烤箱以 170°C 烘烤約 25～30 分鐘。"
     ],
     "image_file": "巧克力蛋糕.png",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 43
   },
   {
     "name": "布丁",
@@ -577,7 +597,8 @@
       "放涼後冷藏至少 3 小時即可。"
     ],
     "image_file": "布丁.png",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 83
   },
   {
     "name": "戚風蛋糕",
@@ -606,7 +627,8 @@
       "出爐後立即倒扣，完全放涼再脫模。"
     ],
     "image_file": "戚風蛋糕.png",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 93
   },
   {
     "name": "杯子蛋糕",
@@ -634,7 +656,8 @@
       "放入烤箱以 170°C 烘烤約 18～22 分鐘。"
     ],
     "image_file": "杯子蛋糕.png",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 38
   },
   {
     "name": "生巧克力",
@@ -660,7 +683,8 @@
       "取出切成小塊，表面撒上可可粉即可。"
     ],
     "image_file": "生巧克力.png",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 18
   },
   {
     "name": "香蕉磅蛋糕",
@@ -689,7 +713,8 @@
       "放入烤箱以 170°C 烘烤約 40～45 分鐘。"
     ],
     "image_file": null,
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 58
   },
   {
     "name": "吐司",
@@ -717,7 +742,8 @@
       "放入烤箱以 180°C 烘烤約 30～35 分鐘。"
     ],
     "image_file": "吐司.png",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 88
   },
   {
     "name": "巧克力軟餅乾",
@@ -748,7 +774,8 @@
       "出爐後放涼，餅乾會逐漸定型。"
     ],
     "image_file": "巧克力軟餅乾.png",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 35
   },
   {
     "name": "蛋塔",
@@ -775,7 +802,8 @@
       "出爐後稍微放涼即可食用。"
     ],
     "image_file": "蛋塔.jpg",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 30
   },
   {
     "name": "紅豆湯",
@@ -800,7 +828,8 @@
       "依照喜好調整濃稠度即可。"
     ],
     "image_file": "紅豆湯.png",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 90
   },
   {
     "name": "楊枝甘露",
@@ -828,7 +857,8 @@
       "冷藏約 1 小時即可食用。"
     ],
     "image_file": "楊枝甘露.png",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 23
   },
   {
     "name": "珍珠奶茶",
@@ -856,7 +886,8 @@
       "倒入紅茶與鮮奶，加入冰塊即可。"
     ],
     "image_file": "珍珠奶茶.png",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 33
   },
   {
     "name": "蘋果派",
@@ -886,7 +917,8 @@
       "放入烤箱以 190°C 烘烤約 20～25 分鐘。"
     ],
     "image_file": "蘋果派.png",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 40
   },
   {
     "name": "芒果奶酪",
@@ -913,7 +945,8 @@
       "將芒果泥與芒果丁放在凝固的奶酪上即可。"
     ],
     "image_file": "芒果奶酪.jpeg",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 20
   },
   {
     "name": "烤牛奶",
@@ -939,7 +972,8 @@
       "放入烤箱以 200°C 烘烤約 15～20 分鐘，至表面金黃。"
     ],
     "image_file": "烤牛奶.jpeg",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 28
   },
   {
     "name": "抹茶生乳酪蛋糕",
@@ -972,7 +1006,8 @@
       "冷藏至少 6 小時至凝固。"
     ],
     "image_file": "抹茶生乳酪蛋糕.png",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 28
   },
   {
     "name": "曲奇餅乾",
@@ -1001,7 +1036,8 @@
       "出爐後放涼即可。"
     ],
     "image_file": "曲奇餅乾.jpg",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 38
   },
   {
     "name": "檸檬磅蛋糕",
@@ -1033,7 +1069,8 @@
       "將糖粉與檸檬汁混合，淋在放涼的蛋糕上即可。"
     ],
     "image_file": "檸檬磅蛋糕.jpg",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 58
   },
   {
     "name": "西多士",
@@ -1060,7 +1097,8 @@
       "切成三角形，淋上蜂蜜或煉乳即可。"
     ],
     "image_file": "西多士.jpg",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 15
   },
   {
     "name": "鬆餅",
@@ -1089,7 +1127,8 @@
       "依照喜好搭配蜂蜜、鮮奶油或水果。"
     ],
     "image_file": "鬆餅.jpg",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 23
   },
   {
     "name": "巧克力馬卡龍",
@@ -1121,7 +1160,8 @@
       "待餅殼與內餡完全放涼後，夾入巧克力內餡，冷藏保存。"
     ],
     "image_file": "巧克力馬卡龍.jpeg",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 50
   },
   {
     "name": "瑪德蓮",
@@ -1150,7 +1190,8 @@
       "放入烤箱以 180°C 烘烤約 10～12 分鐘。"
     ],
     "image_file": "瑪德蓮.jpg",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 25
   },
   {
     "name": "芋泥球",
@@ -1177,7 +1218,8 @@
       "氣炸鍋噴少許油，以 180°C 氣炸約 10～12 分鐘，中途翻面；也可使用平底鍋少油煎至表面微金黃。"
     ],
     "image_file": "芋泥球.jpg",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 53
   },
   {
     "name": "鹹酥雞",
@@ -1207,7 +1249,8 @@
       "確認雞肉完全熟透，最後搭配九層塔即可。"
     ],
     "image_file": "鹹酥雞.jpg",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 25
   },
   {
     "name": "鹹水雞",
@@ -1238,7 +1281,8 @@
       "加入鹽、白胡椒粉及香油拌勻即可。"
     ],
     "image_file": "鹹水雞.jpg",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 43
   },
   {
     "name": "滷肉飯",
@@ -1270,7 +1314,8 @@
       "待肉燥變得軟嫩、醬汁濃稠後，淋在白飯上即可。"
     ],
     "image_file": "滷肉飯.jpg",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 60
   },
   {
     "name": "涼麵",
@@ -1301,7 +1346,8 @@
       "淋上芝麻醬汁，攪拌均勻即可。"
     ],
     "image_file": "涼麵.png",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 23
   },
   {
     "name": "沙鍋魚頭",
@@ -1335,7 +1381,8 @@
       "轉小火燉煮約 15～20 分鐘，確認魚肉熟透即可。"
     ],
     "image_file": "沙鍋魚頭.jpeg",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 45
   },
   {
     "name": "胡椒蝦",
@@ -1364,7 +1411,8 @@
       "撒上蔥花即可。"
     ],
     "image_file": "胡椒蝦.jpeg",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 19
   },
   {
     "name": "油飯",
@@ -1396,7 +1444,8 @@
       "放入電鍋蒸熟，確認糯米熟透後拌入香油即可。"
     ],
     "image_file": "油飯.jpg",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 45
   },
   {
     "name": "皮蛋瘦肉粥",
@@ -1426,7 +1475,8 @@
       "最後撒上蔥花即可。"
     ],
     "image_file": "皮蛋瘦肉粥.jpg",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 40
   },
   {
     "name": "肉圓",
@@ -1464,7 +1514,8 @@
       "將醬汁材料煮至濃稠，淋在肉圓上即可。"
     ],
     "image_file": "肉圓.jpg",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 45
   },
   {
     "name": "蛋餅",
@@ -1493,7 +1544,8 @@
       "搭配醬油膏即可。"
     ],
     "image_file": "蛋餅.jpg",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 20
   },
   {
     "name": "酸辣湯",
@@ -1526,7 +1578,8 @@
       "最後加入白醋拌勻即可。"
     ],
     "image_file": "酸辣湯.jpg",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 33
   },
   {
     "name": "蘿蔔排骨湯",
@@ -1554,7 +1607,8 @@
       "開關跳起後加入鹽及白胡椒粉調味。"
     ],
     "image_file": "蘿蔔排骨湯.jpg",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 50
   },
   {
     "name": "麻油雞湯",
@@ -1582,7 +1636,8 @@
       "最後依照口味加入鹽調味。"
     ],
     "image_file": "麻油雞湯.jpg",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 48
   },
   {
     "name": "剝皮辣椒雞湯",
@@ -1611,7 +1666,8 @@
       "試味道後再決定是否加入鹽調味。"
     ],
     "image_file": "剝皮辣椒雞湯.png",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 43
   },
   {
     "name": "蛤蠣湯",
@@ -1637,7 +1693,8 @@
       "撒上蔥花，依照口味調整鹹度即可。"
     ],
     "image_file": "蛤蠣湯.jpg",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 18
   },
   {
     "name": "貢丸玉米湯",
@@ -1666,7 +1723,8 @@
       "加入鹽及白胡椒粉調味，撒上蔥花即可。"
     ],
     "image_file": "貢丸玉米湯.png",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 38
   },
   {
     "name": "香菇肉羹",
@@ -1699,7 +1757,8 @@
       "使用太白粉水勾芡即可。"
     ],
     "image_file": "香菇肉羹.jpg",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 25
   },
   {
     "name": "麵線",
@@ -1730,7 +1789,8 @@
       "最後加入烏醋與香菜即可。"
     ],
     "image_file": "麵線.jpg",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 58
   },
   {
     "name": "紫菜蛋花湯",
@@ -1758,7 +1818,8 @@
       "淋上香油並撒上蔥花即可。"
     ],
     "image_file": "紫菜蛋花湯.jpg",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 14
   },
   {
     "name": "什錦炒麵",
@@ -1791,7 +1852,8 @@
       "加入白胡椒粉調味即可。"
     ],
     "image_file": "什錦炒麵.jpg",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 23
   },
   {
     "name": "火腿炒飯",
@@ -1821,7 +1883,8 @@
       "最後加入蔥花拌炒即可。"
     ],
     "image_file": "火腿炒飯.jpg",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 20
   },
   {
     "name": "豬肉炒麵",
@@ -1852,7 +1915,8 @@
       "撒上白胡椒粉即可。"
     ],
     "image_file": "豬肉炒麵.jpeg",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 23
   },
   {
     "name": "洋蔥炒蛋",
@@ -1879,7 +1943,8 @@
       "加入白胡椒粉及蔥花即可。"
     ],
     "image_file": "洋蔥炒蛋.jpeg",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 19
   },
   {
     "name": "炒地瓜葉",
@@ -1906,7 +1971,8 @@
       "持續翻炒至葉片變軟、完全熟透即可。"
     ],
     "image_file": "炒地瓜葉.jpeg",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 17
   },
   {
     "name": "絲瓜蛤蠣湯",
@@ -1935,7 +2001,8 @@
       "依照口味加入鹽及香油即可。"
     ],
     "image_file": "絲瓜蛤蠣湯.jpg",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 21
   },
   {
     "name": "XO 醬炒空心菜",
@@ -1963,7 +2030,8 @@
       "炒至空心菜熟透即可。"
     ],
     "image_file": "xo醬炒空心菜.png",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 17
   },
   {
     "name": "鹹蛋苦瓜",
@@ -1992,7 +2060,8 @@
       "撒上蔥花即可。"
     ],
     "image_file": "鹹蛋苦瓜.png",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 20
   },
   {
     "name": "客家小炒",
@@ -2024,7 +2093,8 @@
       "最後加入芹菜與青蔥，快速翻炒至熟即可。"
     ],
     "image_file": "客家小炒.png",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 24
   },
   {
     "name": "宮保雞丁",
@@ -2056,7 +2126,8 @@
       "最後加入花生拌炒即可。"
     ],
     "image_file": "宮保雞丁.jpg",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 20
   },
   {
     "name": "三杯雞",
@@ -2086,7 +2157,8 @@
       "加入九層塔拌炒至香氣釋出即可。"
     ],
     "image_file": "三杯雞.jpg",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 30
   },
   {
     "name": "鳳梨蝦球",
@@ -2117,7 +2189,8 @@
       "加入鳳梨丁及蝦球輕輕拌勻即可。"
     ],
     "image_file": "鳳梨蝦球.jpeg",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 24
   },
   {
     "name": "乾煎虱目魚",
@@ -2144,7 +2217,8 @@
       "起鍋後搭配檸檬汁即可。"
     ],
     "image_file": "乾煎虱目魚.jpg",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 14
   },
   {
     "name": "蚵仔煎",
@@ -2179,7 +2253,8 @@
       "將醬汁材料混合加熱，淋在蚵仔煎上即可。"
     ],
     "image_file": "蚵仔煎.png",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 24
   },
   {
     "name": "陽春麵",
@@ -2207,7 +2282,8 @@
       "撒上蔥花即可。"
     ],
     "image_file": "陽春麵.png",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 11
   },
   {
     "name": "什錦麵疙瘩",
@@ -2243,7 +2319,8 @@
       "加入醬油及白胡椒粉調味即可。"
     ],
     "image_file": "什錦麵疙瘩.png",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 43
   },
   {
     "name": "紅燒牛肉麵",
@@ -2280,7 +2357,8 @@
       "將麵條放入碗中，加入牛肉與湯汁即可。"
     ],
     "image_file": "紅燒牛肉麵.png",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 150
   },
   {
     "name": "醬油拉麵",
@@ -2312,7 +2390,8 @@
       "最後撒上蔥花，放上海苔即可。"
     ],
     "image_file": "醬油拉麵.jpg",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 25
   },
   {
     "name": "大阪燒",
@@ -2345,7 +2424,8 @@
       "撒上柴魚片及海苔粉即可。"
     ],
     "image_file": "大阪燒.jpg",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 25
   },
   {
     "name": "漢堡排",
@@ -2381,7 +2461,8 @@
       "將醬汁淋在漢堡排上即可。"
     ],
     "image_file": "漢堡排.jpg",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 33
   },
   {
     "name": "關東煮",
@@ -2414,7 +2495,8 @@
       "確認食材熟透、入味即可。"
     ],
     "image_file": "關東煮.jpg",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 40
   },
   {
     "name": "蛋包飯",
@@ -2446,7 +2528,8 @@
       "將蛋皮覆蓋在炒飯上，淋上番茄醬即可。"
     ],
     "image_file": "蛋包飯.jpg",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 20
   },
   {
     "name": "梅花豬炒烏龍麵",
@@ -2478,7 +2561,8 @@
       "翻炒至麵條吸收醬汁、豬肉完全熟透即可。"
     ],
     "image_file": "梅花豬炒烏龍麵.png",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 23
   },
   {
     "name": "炸蝦天婦羅",
@@ -2511,7 +2595,8 @@
       "炸蝦瀝油後搭配沾醬即可。"
     ],
     "image_file": "炸蝦天婦羅.jpg",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 30
   },
   {
     "name": "壽喜燒",
@@ -2546,7 +2631,8 @@
       "確認牛肉及蔬菜熟透、充分入味即可。"
     ],
     "image_file": "壽喜燒.jpg",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 25
   },
   {
     "name": "馬鈴薯燉肉",
@@ -2577,7 +2663,8 @@
       "確認馬鈴薯軟嫩、肉片熟透即可。"
     ],
     "image_file": "馬鈴薯燉肉.png",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 38
   },
   {
     "name": "鮭魚炊飯",
@@ -2609,7 +2696,8 @@
       "撒上蔥花即可。"
     ],
     "image_file": "鮭魚炊飯.jpg",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 48
   },
   {
     "name": "親子丼",
@@ -2641,7 +2729,8 @@
       "將食材與醬汁鋪在白飯上，撒上蔥花即可。"
     ],
     "image_file": "親子丼.jpg",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 21
   },
   {
     "name": "涼拌小黃瓜",
@@ -2670,7 +2759,8 @@
       "食用前撒上白芝麻即可。"
     ],
     "image_file": "涼拌小黃瓜.jpg",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 10
   },
   {
     "name": "煎蛋捲",
@@ -2698,7 +2788,8 @@
       "將蛋捲煎至定型，取出切片即可。"
     ],
     "image_file": "煎蛋捲.jpg",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 16
   },
   {
     "name": "日式炒麵",
@@ -2730,7 +2821,8 @@
       "盛盤後撒上柴魚片及海苔粉即可。"
     ],
     "image_file": "日式炒麵.jpg",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 23
   },
   {
     "name": "味噌烤鮭魚",
@@ -2758,7 +2850,8 @@
       "撒上白芝麻即可。"
     ],
     "image_file": "味噌烤鮭魚.jpg",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 18
   },
   {
     "name": "唐揚雞",
@@ -2789,7 +2882,8 @@
       "確認雞肉完全熟透，表面呈金黃色即可。"
     ],
     "image_file": "唐揚雞.jpg",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 23
   },
   {
     "name": "日式咖哩",
@@ -2821,7 +2915,8 @@
       "將咖哩淋在白飯上即可。"
     ],
     "image_file": "日式咖哩.jpg",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 42
   },
   {
     "name": "韓式炸醬麵",
@@ -2850,7 +2945,8 @@
       "麵條煮熟後撈起，淋上炸醬即可。"
     ],
     "image_file": "炸醬麵.jpg",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 32
   },
   {
     "name": "海鮮煎餅",
@@ -2880,7 +2976,8 @@
       "切成適當大小即可食用。"
     ],
     "image_file": "海鮮煎餅.jpg",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 26
   },
   {
     "name": "泡菜豬肉豆腐鍋",
@@ -2911,7 +3008,8 @@
       "加入青蔥即可。"
     ],
     "image_file": "泡菜豬肉豆腐鍋.png",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 24
   },
   {
     "name": "部隊鍋",
@@ -2944,7 +3042,8 @@
       "起司融化即可食用。"
     ],
     "image_file": "部隊鍋.png",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 21
   },
   {
     "name": "石鍋拌飯",
@@ -2975,7 +3074,8 @@
       "食用前充分拌勻。"
     ],
     "image_file": "石鍋拌飯.jpg",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 29
   },
   {
     "name": "泡菜炒飯",
@@ -3004,7 +3104,8 @@
       "另外煎兩顆蛋，搭配炒飯食用。"
     ],
     "image_file": "泡菜炒飯.jpg",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 24
   },
   {
     "name": "牛肉湯飯",
@@ -3035,7 +3136,8 @@
       "撒上青蔥即可。"
     ],
     "image_file": "牛肉湯飯.jpg",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 70
   },
   {
     "name": "泡菜煎餅",
@@ -3063,7 +3165,8 @@
       "切塊後即可食用。"
     ],
     "image_file": "泡菜煎餅.jpg",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 21
   },
   {
     "name": "辣炒魷魚",
@@ -3094,7 +3197,8 @@
       "加入高麗菜及青蔥，炒至魷魚熟透即可。"
     ],
     "image_file": "辣炒魷魚.jpg",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 24
   },
   {
     "name": "人蔘雞湯",
@@ -3123,7 +3227,8 @@
       "以鹽調味即可。"
     ],
     "image_file": "人蔘雞湯.png",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 90
   },
   {
     "name": "韓式飯捲",
@@ -3154,7 +3259,8 @@
       "使用竹簾將海苔捲緊，切成適當大小。"
     ],
     "image_file": "韓式飯捲.png",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 30
   },
   {
     "name": "春川辣炒雞",
@@ -3185,7 +3291,8 @@
       "加入少許水，翻炒至雞肉熟透、年糕軟化即可。"
     ],
     "image_file": "春川辣炒雞.png",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 24
   },
   {
     "name": "麻藥溏心蛋",
@@ -3215,7 +3322,8 @@
       "冷藏醃製約 6 小時，取出後即可食用。"
     ],
     "image_file": "麻藥溏心蛋.jpg",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 25
   },
   {
     "name": "安東燉雞",
@@ -3248,7 +3356,8 @@
       "撒上青蔥即可。"
     ],
     "image_file": "安東燉雞.jpg",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 38
   },
   {
     "name": "韓式糖餅",
@@ -3278,7 +3387,8 @@
       "以中小火煎至兩面金黃、內部熟透即可。"
     ],
     "image_file": "韓式糖餅.jpg",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 25
   },
   {
     "name": "韓式炸雞",
@@ -3308,7 +3418,8 @@
       "放入炸雞拌勻，使表面均勻裹上醬汁。"
     ],
     "image_file": "韓式炸雞.jpg",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 30
   },
   {
     "name": "辣炒魚板",
@@ -3338,7 +3449,8 @@
       "加入青蔥拌勻即可。"
     ],
     "image_file": "辣炒魚板.png",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 19
   },
   {
     "name": "泡菜鍋",
@@ -3369,7 +3481,8 @@
       "撒上青蔥即可。"
     ],
     "image_file": "泡菜鍋.png",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 24
   },
   {
     "name": "韓式海帶湯",
@@ -3397,7 +3510,8 @@
       "依個人口味加入鹽調味即可。"
     ],
     "image_file": "韓式海帶湯.jpg",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 25
   },
   {
     "name": "豆漿冷麵",
@@ -3427,7 +3541,8 @@
       "放上小黃瓜、番茄及雞蛋，撒上白芝麻。"
     ],
     "image_file": "豆漿冷麵.jpg",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 20
   },
   {
     "name": "韓式蒸蛋",
@@ -3455,7 +3570,8 @@
       "撒上青蔥及紅蘿蔔，滴入少許香油。"
     ],
     "image_file": "韓式蒸蛋.jpg",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 21
   },
   {
     "name": "椒麻雞",
@@ -3486,7 +3602,8 @@
       "淋上椒麻醬汁即可。"
     ],
     "image_file": "椒麻雞.png",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 28
   },
   {
     "name": "打拋豬",
@@ -3519,7 +3636,8 @@
       "搭配白飯及煎蛋即可。"
     ],
     "image_file": "打拋豬.png",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 24
   },
   {
     "name": "月亮蝦餅",
@@ -3548,7 +3666,8 @@
       "切成三角形，搭配甜雞醬食用。"
     ],
     "image_file": "月亮蝦餅.jpg",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 27
   },
   {
     "name": "炒河粉",
@@ -3580,7 +3699,8 @@
       "起鍋前撒上花生碎即可。"
     ],
     "image_file": "炒河粉.jpg",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 20
   },
   {
     "name": "椰汁雞肉",
@@ -3612,7 +3732,8 @@
       "加入魚露及糖調味即可。"
     ],
     "image_file": "椰汁雞肉.jpg",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 33
   },
   {
     "name": "冬粉蝦煲",
@@ -3646,7 +3767,8 @@
       "待蝦子熟透、冬粉吸收湯汁後，撒上青蔥即可。"
     ],
     "image_file": "冬粉蝦煲.png",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 20
   },
   {
     "name": "蔥油雞",
@@ -3677,7 +3799,8 @@
       "將蔥油醬淋在雞肉上即可。"
     ],
     "image_file": "蔥油雞.jpg",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 33
   },
   {
     "name": "披薩（烤箱）",
@@ -3708,7 +3831,8 @@
       "烤箱預熱至 200°C，烘烤約 12～15 分鐘，直到麵團熟透、起司融化。"
     ],
     "image_file": null,
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 33
   },
   {
     "name": "牛排",
@@ -3724,7 +3848,7 @@
     ],
     "seasoning_lines": [],
     "equipment_lines": [
-      "厚底平底鍋、夾子、溫度計（可選）"
+      "厚底平底鍋、夾子、溫度計"
     ],
     "steps": [
       "牛排取出回溫，表面以廚房紙巾擦乾。",
@@ -3736,7 +3860,8 @@
       "起鍋後靜置約 5 分鐘再切開。"
     ],
     "image_file": "牛排.png",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 31
   },
   {
     "name": "紐奧良烤雞翅（烤箱）",
@@ -3764,7 +3889,8 @@
       "確認雞翅完全熟透，最後刷上少許蜂蜜即可。"
     ],
     "image_file": "紐奧良烤雞翅.jpg",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 35
   },
   {
     "name": "歐姆蛋",
@@ -3793,7 +3919,8 @@
       "將蛋皮折起，煎至喜歡的熟度即可。"
     ],
     "image_file": "歐姆蛋.jpg",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 17
   },
   {
     "name": "熱狗堡",
@@ -3822,7 +3949,8 @@
       "擠上番茄醬、黃芥末醬及美乃滋即可。"
     ],
     "image_file": "熱狗堡.png",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 13
   },
   {
     "name": "紅酒燉牛肉",
@@ -3855,7 +3983,8 @@
       "依口味調整鹽及黑胡椒。"
     ],
     "image_file": "紅酒燉牛肉.jpg",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 153
   },
   {
     "name": "法式吐司",
@@ -3883,7 +4012,8 @@
       "取出後淋上蜂蜜或楓糖漿即可。"
     ],
     "image_file": "法式吐司.png",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 11
   },
   {
     "name": "拿坡里義大利麵",
@@ -3915,7 +4045,8 @@
       "以鹽及黑胡椒調味即可。"
     ],
     "image_file": "拿坡里義大利麵.jpg",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 25
   },
   {
     "name": "白醬義大利麵",
@@ -3946,7 +4077,8 @@
       "放入義大利麵拌勻即可。"
     ],
     "image_file": "白醬義大利麵.jpg",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 26
   },
   {
     "name": "番茄肉醬義大利麵",
@@ -3978,7 +4110,8 @@
       "放入義大利麵拌勻即可。"
     ],
     "image_file": "番茄肉醬義大利麵.jpg",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 33
   },
   {
     "name": "青醬義大利麵",
@@ -4008,7 +4141,8 @@
       "放入雞肉，撒上黑胡椒即可。"
     ],
     "image_file": "青醬義大利麵.jpg",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 25
   },
   {
     "name": "奶油鮭魚義大利麵",
@@ -4038,7 +4172,8 @@
       "放入義大利麵及鮭魚拌勻即可。"
     ],
     "image_file": "奶油鮭魚義大利麵.jpg",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 29
   },
   {
     "name": "奶油培根義大利麵",
@@ -4068,7 +4203,8 @@
       "放入義大利麵拌勻，醬汁濃稠後即可。"
     ],
     "image_file": "奶油培根義大利麵.jpg",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 25
   },
   {
     "name": "明太子義大利麵",
@@ -4098,7 +4234,8 @@
       "盛盤後撒上海苔絲及黑胡椒即可。"
     ],
     "image_file": "明太子義大利麵.png",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 23
   },
   {
     "name": "玉米濃湯",
@@ -4130,7 +4267,8 @@
       "加入鹽及黑胡椒調味即可。"
     ],
     "image_file": "玉米濃湯.png",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 28
   },
   {
     "name": "法式洋蔥湯",
@@ -4162,6 +4300,7 @@
       "放入預熱至 200°C 的烤箱，烘烤至起司融化並呈現金黃色即可。"
     ],
     "image_file": "法式洋蔥湯.jpg",
-    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。"
+    "source_note": "依使用者提供的 Word 食譜轉錄；原文未附來源網址。",
+    "cook_time_min": 65
   }
 ]

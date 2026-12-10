@@ -281,7 +281,7 @@ class RecipeMatcher:
                     required_ingredient_credit += Decimal("1")
                 continue
 
-            alternatives = self._substitutes_for(ingredient_id, ingredient_ids)
+            alternatives = self._substitutes_for(recipe_id, ingredient_id, ingredient_ids)
             has_available_alternative = any(bool(item["available"]) for item in alternatives)
             for alternative in alternatives:
                 if bool(alternative["available"]) and int(alternative["id"]) in selected_ingredient_ids:
@@ -314,6 +314,7 @@ class RecipeMatcher:
 
         required_seasoning_count = 0
         required_seasonings_matched = 0
+        required_seasoning_credit = Decimal("0")
         missing_seasonings: list[dict[str, object]] = []
         matched_selected_seasonings: list[str] = []
         adjusted_seasonings: list[dict[str, object]] = []
@@ -333,11 +334,20 @@ class RecipeMatcher:
             if present:
                 matched_selected_seasonings.append(str(row["name"]))
 
+            alternatives = self._seasoning_substitutes_for(recipe_id, seasoning_id, seasoning_ids)
+            available_alternative = any(bool(item["available"]) for item in alternatives)
+            for alternative in alternatives:
+                if bool(alternative["available"]):
+                    matched_selected_seasonings.append(f"{alternative['name']}（替代{row['name']}）")
+
             # A seasoning deliberately reduced to zero is not a missing pantry item.
             if not skipped_for_preference and required:
                 required_seasoning_count += 1
                 if present:
                     required_seasonings_matched += 1
+                    required_seasoning_credit += Decimal("1")
+                elif available_alternative:
+                    required_seasoning_credit += Decimal("0.75")
 
             if not present and not skipped_for_preference:
                 missing_seasonings.append(
@@ -348,6 +358,7 @@ class RecipeMatcher:
                         "unit": row["unit"],
                         "required": required,
                         "spicy": is_spicy,
+                        "available_substitutes": alternatives,
                     }
                 )
 
@@ -391,7 +402,7 @@ class RecipeMatcher:
             else Decimal("60")
         )
         seasoning_score = (
-            Decimal("20") * Decimal(required_seasonings_matched) / Decimal(required_seasoning_count)
+            Decimal("20") * required_seasoning_credit / Decimal(required_seasoning_count)
             if required_seasoning_count
             else Decimal("20")
         )
@@ -453,7 +464,7 @@ class RecipeMatcher:
             "adjusted_seasonings": adjusted_seasonings,
         }
 
-    def _substitutes_for(self, ingredient_id: int, available_ids: set[int]) -> list[dict[str, object]]:
+    def _substitutes_for(self, recipe_id: int, ingredient_id: int, available_ids: set[int]) -> list[dict[str, object]]:
         rows = self.connection.execute(
             """SELECT sub.substitute_ingredient_id AS id, i.name,
                       sub.usage_note, sub.cooking_adjustment
@@ -461,6 +472,35 @@ class RecipeMatcher:
                JOIN ingredients i ON i.id = sub.substitute_ingredient_id
                WHERE sub.source_ingredient_id = ? ORDER BY i.name""",
             (ingredient_id,),
+        ).fetchall()
+        scoped_rows = self.connection.execute(
+            """SELECT sub.substitute_ingredient_id AS id, i.name,
+                      sub.usage_note, sub.cooking_adjustment
+               FROM recipe_ingredient_substitutions sub
+               JOIN ingredients i ON i.id = sub.substitute_ingredient_id
+               WHERE sub.recipe_id=? AND sub.source_ingredient_id=? ORDER BY i.name""",
+            (recipe_id, ingredient_id),
+        ).fetchall()
+        by_id = {int(row["id"]): row for row in [*rows, *scoped_rows]}
+        return [
+            {
+                "id": int(row["id"]),
+                "name": row["name"],
+                "available": int(row["id"]) in available_ids,
+                "usage_note": row["usage_note"],
+                "cooking_adjustment": row["cooking_adjustment"],
+            }
+            for row in sorted(by_id.values(), key=lambda item: str(item["name"]))
+        ]
+
+    def _seasoning_substitutes_for(self, recipe_id: int, seasoning_id: int, available_ids: set[int]) -> list[dict[str, object]]:
+        rows = self.connection.execute(
+            """SELECT sub.substitute_seasoning_id AS id, s.name,
+                      sub.usage_note, sub.cooking_adjustment
+               FROM recipe_seasoning_substitutions sub
+               JOIN seasonings s ON s.id = sub.substitute_seasoning_id
+               WHERE sub.recipe_id=? AND sub.source_seasoning_id=? ORDER BY s.name""",
+            (recipe_id, seasoning_id),
         ).fetchall()
         return [
             {

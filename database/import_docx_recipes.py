@@ -74,6 +74,26 @@ def _ensure_schema(db: sqlite3.Connection) -> None:
             db.execute(f"DROP TABLE {table}")
             db.execute(f"ALTER TABLE {table}_new RENAME TO {table}")
     db.execute("CREATE INDEX IF NOT EXISTS idx_recipes_cuisine_time ON recipes(cuisine_type,cook_time_min)")
+    db.executescript("""
+        CREATE TABLE IF NOT EXISTS recipe_ingredient_substitutions (
+            recipe_id INTEGER NOT NULL REFERENCES recipes(id) ON DELETE CASCADE,
+            source_ingredient_id INTEGER NOT NULL REFERENCES ingredients(id) ON DELETE CASCADE,
+            substitute_ingredient_id INTEGER NOT NULL REFERENCES ingredients(id) ON DELETE CASCADE,
+            usage_note TEXT NOT NULL,
+            cooking_adjustment TEXT,
+            PRIMARY KEY (recipe_id, source_ingredient_id, substitute_ingredient_id),
+            CHECK (source_ingredient_id <> substitute_ingredient_id)
+        );
+        CREATE TABLE IF NOT EXISTS recipe_seasoning_substitutions (
+            recipe_id INTEGER NOT NULL REFERENCES recipes(id) ON DELETE CASCADE,
+            source_seasoning_id INTEGER NOT NULL REFERENCES seasonings(id) ON DELETE CASCADE,
+            substitute_seasoning_id INTEGER NOT NULL REFERENCES seasonings(id) ON DELETE CASCADE,
+            usage_note TEXT NOT NULL,
+            cooking_adjustment TEXT,
+            PRIMARY KEY (recipe_id, source_seasoning_id, substitute_seasoning_id),
+            CHECK (source_seasoning_id <> substitute_seasoning_id)
+        );
+    """)
 
 
 def _catalog(db: sqlite3.Connection, item: str, seasoning: bool) -> int:
@@ -249,7 +269,8 @@ def _prune_unused_docx_ingredients(db: sqlite3.Connection) -> None:
     db.execute("""DELETE FROM ingredients WHERE slug LIKE 'docx-i-%'
         AND NOT EXISTS (SELECT 1 FROM recipe_ingredients ri WHERE ri.ingredient_id=ingredients.id)
         AND NOT EXISTS (SELECT 1 FROM search_request_ingredients sri WHERE sri.ingredient_id=ingredients.id)
-        AND NOT EXISTS (SELECT 1 FROM ingredient_substitutions s WHERE s.source_ingredient_id=ingredients.id OR s.substitute_ingredient_id=ingredients.id)""")
+        AND NOT EXISTS (SELECT 1 FROM ingredient_substitutions s WHERE s.source_ingredient_id=ingredients.id OR s.substitute_ingredient_id=ingredients.id)
+        AND NOT EXISTS (SELECT 1 FROM recipe_ingredient_substitutions s WHERE s.source_ingredient_id=ingredients.id OR s.substitute_ingredient_id=ingredients.id)""")
 
 
 def _save_ingredient(db: sqlite3.Connection, recipe_id: int, ingredient_id: int, value: str | None, text_value: str, unit: str) -> None:
@@ -298,10 +319,10 @@ def import_recipes(db: sqlite3.Connection) -> int:
             rid = int(existing[0])
             for table in ("recipe_ingredients","recipe_seasonings","recipe_equipment","recipe_steps"):
                 db.execute(f"DELETE FROM {table} WHERE recipe_id=?",(rid,))
-            db.execute("UPDATE recipes SET cuisine_type=?,cuisine_label=?,description=?,cook_time_min=NULL,base_servings=?,base_servings_text=?,source_name=?,image_path=? WHERE id=?",(cuisine,item["cuisine_text"],description,servings,servings_text,"使用者提供的《食譜.docx》",image_path,rid))
+            db.execute("UPDATE recipes SET cuisine_type=?,cuisine_label=?,description=?,cook_time_min=?,base_servings=?,base_servings_text=?,source_name=?,image_path=? WHERE id=?",(cuisine,item["cuisine_text"],description,item.get("cook_time_min"),servings,servings_text,"使用者提供的《食譜.docx》",image_path,rid))
         else:
             cur = db.execute("""INSERT INTO recipes(slug,name,cuisine_type,cuisine_label,description,cook_time_min,base_servings,base_servings_text,source_name,image_path)
-                VALUES(?,?,?,?,?,NULL,?,?,?,?)""", (slug,item["name"],cuisine,item["cuisine_text"],description,servings,servings_text,"使用者提供的《食譜.docx》",image_path))
+                VALUES(?,?,?,?,?,?,?,?,?,?)""", (slug,item["name"],cuisine,item["cuisine_text"],description,item.get("cook_time_min"),servings,servings_text,"使用者提供的《食譜.docx》",image_path))
             rid = int(cur.lastrowid)
         for section, is_seasoning in ((item.get("ingredient_lines",[]),False),(item.get("seasoning_lines",[]),True)):
             for line in section:

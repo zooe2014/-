@@ -66,6 +66,26 @@ CREATE TABLE IF NOT EXISTS ingredient_substitutions (
     CHECK (source_ingredient_id <> substitute_ingredient_id)
 );
 
+CREATE TABLE IF NOT EXISTS recipe_ingredient_substitutions (
+    recipe_id INTEGER NOT NULL REFERENCES recipes(id) ON DELETE CASCADE,
+    source_ingredient_id INTEGER NOT NULL REFERENCES ingredients(id) ON DELETE CASCADE,
+    substitute_ingredient_id INTEGER NOT NULL REFERENCES ingredients(id) ON DELETE CASCADE,
+    usage_note TEXT NOT NULL,
+    cooking_adjustment TEXT,
+    PRIMARY KEY (recipe_id, source_ingredient_id, substitute_ingredient_id),
+    CHECK (source_ingredient_id <> substitute_ingredient_id)
+);
+
+CREATE TABLE IF NOT EXISTS recipe_seasoning_substitutions (
+    recipe_id INTEGER NOT NULL REFERENCES recipes(id) ON DELETE CASCADE,
+    source_seasoning_id INTEGER NOT NULL REFERENCES seasonings(id) ON DELETE CASCADE,
+    substitute_seasoning_id INTEGER NOT NULL REFERENCES seasonings(id) ON DELETE CASCADE,
+    usage_note TEXT NOT NULL,
+    cooking_adjustment TEXT,
+    PRIMARY KEY (recipe_id, source_seasoning_id, substitute_seasoning_id),
+    CHECK (source_seasoning_id <> substitute_seasoning_id)
+);
+
 CREATE TABLE IF NOT EXISTS recipes (
     id INTEGER PRIMARY KEY,
     slug TEXT NOT NULL UNIQUE,
