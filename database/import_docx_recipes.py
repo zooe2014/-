@@ -28,6 +28,7 @@ ALIASES = {
     "豬絞肉": "豬肉", "豬肉片": "豬肉", "豬五花": "豬肉", "豬排": "豬肉",
     "牛腩或牛肋條": "牛肉", "牛肋條": "牛肉", "牛腱肉": "牛肉", "牛絞肉": "牛肉",
     "牛肉片": "牛肉", "牛排": "牛肉", "牛腩": "牛肉",
+    "雞翅": "雞肉", "雞腿塊": "雞肉",
 }
 HEADINGS = {"醃料", "醬汁", "煲仔飯醬汁", "塔皮", "檸檬餡", "糖水", "焦糖", "餅乾底", "乳酪餡", "糖霜", "餅殼", "巧克力內餡", "外皮", "內餡", "餡料", "配料", "沾醬"}
 DROP_ITEM = {"吋模具", "6吋模具", "醬汁", "煲仔飯醬汁"}
@@ -164,7 +165,7 @@ def _amount(line: str) -> tuple[str, str, str | None, str]:
     notes = re.findall(r"\([^)]*\)|（[^）]*）", clean)
     measurable = re.sub(r"\([^)]*\)|（[^）]*）", "", clean).strip()
     measurable = re.sub(r"[（(][^）)]*$", "", measurable).strip()
-    qualitative = re.search(r"(適量|少許|少量|酌量|依個人口味|依喜好)\s*$", measurable)
+    qualitative = re.search(r"(均勻份量|適量|少許|少量|酌量|依個人口味|依喜好)\s*$", measurable)
     if qualitative:
         name = _clean_name(measurable[:qualitative.start()])
         qtext = qualitative.group(1) + ("".join(notes) if notes else "")
