@@ -15,8 +15,17 @@ IMAGE_DIR = ROOT / "web" / "static" / "images" / "recipes"
 DB_PATH = ROOT / "data" / "菜就多煉.sqlite3"
 CUISINES = {"台式": "taiwanese", "中式": "chinese", "日式": "japanese", "韓式": "korean", "西式": "western", "甜點": "dessert", "其他": "other"}
 KNOWN_SEASONINGS = {"鹽", "鹽巴", "砂糖", "糖", "糖粉", "黑糖", "醬油", "醬油膏", "蠔油", "食用油", "香油", "麻油", "橄欖油", "植物油", "沙拉油", "奶油", "黑胡椒", "白胡椒", "味噌", "韓式大醬", "韓式辣醬", "白芝麻", "米酒", "醋", "白醋", "蜂蜜", "番茄醬", "番茄糊", "美乃滋", "起司", "奶粉", "可可粉", "泡打粉", "酵母", "檸檬汁", "義式香料"}
-AMOUNT = re.compile(r"\s*(\d+(?:\.\d+)?(?:\s*/\s*\d+)?|\d+\s*[-~至]\s*\d+|半|一|二|兩|三|四|五|六|七|八|九|十)\s*(公斤|kg|KG|公克|克|g|G|毫升|ml|ML|cc|CC|公升|升|大匙|小匙|茶匙|湯匙|匙|顆|個|條|片|瓣|朵|把|包|罐|杯|碗|根|尾|隻|粒|份|張|片|塊|盒|斤|兩|支|撮|小撮|滴|束|口)?\s*$")
-UNIT_MAP = {"公斤":"g", "kg":"g", "KG":"g", "公克":"g", "克":"g", "g":"g", "G":"g", "毫升":"ml", "ml":"ml", "ML":"ml", "cc":"ml", "CC":"ml", "公升":"ml", "升":"ml", "大匙":"tbsp", "湯匙":"tbsp", "小匙":"tsp", "茶匙":"tsp", "匙":"as_needed", "顆":"piece", "個":"piece", "條":"piece", "片":"piece", "瓣":"piece", "朵":"piece", "把":"piece", "包":"piece", "罐":"piece", "杯":"piece", "碗":"piece", "根":"piece", "尾":"piece", "隻":"piece", "粒":"piece", "份":"piece", "張":"piece", "塊":"piece", "盒":"piece", "斤":"g", "兩":"piece", "支":"piece", "撮":"as_needed", "小撮":"as_needed", "滴":"piece", "束":"piece", "口":"piece"}
+UNITS = r"公斤|kg|KG|公克|克|g|G|毫升|ml|ML|cc|CC|公升|升|大匙|湯匙|小匙|茶匙|匙|米杯|人份|顆份|小塊|顆|個|條|片|瓣|朵|把|包|罐|杯|碗|根|尾|隻|粒|份|張|塊|盒|斤|兩|支|小撮|撮|滴|束|口"
+AMOUNT = re.compile(rf"\s*(\d+(?:\.\d+)?(?:\s*/\s*\d+)?|\d+\s*[-~–—至]\s*\d+|半|一|二|兩|三|四|五|六|七|八|九|十)\s*({UNITS})?\s*$")
+AMOUNT_SCAN = re.compile(rf"(\d+(?:\.\d+)?(?:\s*/\s*\d+)?|\d+\s*[-~–—至]\s*\d+|半|一|二|兩|三|四|五|六|七|八|九|十)\s*({UNITS})")
+UNIT_MAP = {"公斤":"g", "kg":"g", "KG":"g", "公克":"g", "克":"g", "g":"g", "G":"g", "毫升":"ml", "ml":"ml", "ML":"ml", "cc":"ml", "CC":"ml", "公升":"ml", "升":"ml", "大匙":"tbsp", "湯匙":"tbsp", "小匙":"tsp", "茶匙":"tsp", "匙":"as_needed", "顆":"piece", "個":"piece", "條":"piece", "片":"piece", "瓣":"piece", "朵":"piece", "把":"piece", "包":"piece", "罐":"piece", "杯":"as_needed", "米杯":"as_needed", "碗":"piece", "根":"piece", "尾":"piece", "隻":"piece", "粒":"piece", "份":"piece", "人份":"as_needed", "顆份":"as_needed", "張":"piece", "塊":"piece", "小塊":"piece", "盒":"piece", "斤":"g", "兩":"piece", "支":"piece", "撮":"as_needed", "小撮":"as_needed", "滴":"piece", "束":"piece", "口":"piece"}
+ALIASES = {
+    "雞胸肉": "雞肉", "雞腿肉": "雞肉", "去骨雞腿肉": "雞肉", "無鹽奶油": "奶油",
+    "全蛋": "雞蛋", "半熟蛋": "雞蛋", "雞蛋液": "雞蛋", "蛋液": "雞蛋",
+    "熱水": "水", "冷水": "水", "溫水": "水", "冷開水": "水", "冰水": "水",
+}
+HEADINGS = {"醃料", "醬汁", "煲仔飯醬汁", "塔皮", "檸檬餡", "糖水", "焦糖", "餅乾底", "乳酪餡", "糖霜", "餅殼", "巧克力內餡", "外皮", "內餡", "餡料", "配料", "沾醬"}
+DROP_ITEM = {"吋模具", "6吋模具", "醬汁", "煲仔飯醬汁"}
 
 
 def _slug(prefix: str, name: str) -> str:
@@ -74,32 +83,102 @@ def _catalog(db: sqlite3.Connection, item: str, seasoning: bool) -> int:
             except (TypeError, json.JSONDecodeError):
                 continue
     slug = _slug("s" if seasoning else "i", item)
+    suffix = 1
+    while db.execute(f"SELECT 1 FROM {table} WHERE slug=?", (slug,)).fetchone():
+        slug = f"{_slug('s' if seasoning else 'i', item)}-{suffix}"
+        suffix += 1
     category = "食譜調味" if seasoning else "食譜食材"
     if seasoning:
         db.execute("INSERT OR IGNORE INTO seasonings(slug,name,category) VALUES(?,?,?)", (slug,item,category))
     else:
         db.execute("INSERT OR IGNORE INTO ingredients(slug,name,category) VALUES(?,?,?)", (slug,item,category))
-    return int(db.execute(f"SELECT id FROM {table} WHERE name=?", (item,)).fetchone()[0])
+    row = db.execute(f"SELECT id FROM {table} WHERE name=?", (item,)).fetchone()
+    if row is None:
+        raise RuntimeError(f"Unable to add catalog item {item!r} to {table}")
+    return int(row[0])
+
+
+def _clean_name(value: str) -> str:
+    name = unicodedata.normalize("NFKC", value).strip()
+    name = re.sub(r"\([^)]*\)|（[^）]*）", "", name)
+    name = re.split(r"[（(]", name, maxsplit=1)[0]
+    name = re.sub(r"\s+", " ", name).strip(" ：:，,、%（）() ")
+    name = ALIASES.get(name, name)
+    for alias, canonical in ALIASES.items():
+        name = name.replace(alias, canonical)
+    name = re.sub(r"(?:雞肉(?:或雞肉)+)", "雞肉", name)
+    return name
+
+
+def _segments(line: str) -> list[str]:
+    clean = unicodedata.normalize("NFKC", line).strip()
+    clean = re.sub(r"^[\s•·\-]+", "", clean)
+    if ":" in clean or "：" in clean:
+        head, tail = re.split(r"[:：]", clean, maxsplit=1)
+        if head.strip() in HEADINGS:
+            clean = tail.strip()
+        elif not tail.strip():
+            return []
+    for heading in ("巧克力口味)", "紅茶口味)"):
+        clean = clean.replace(heading, "")
+    if not clean or clean.strip(" ：:%") in HEADINGS | DROP_ITEM:
+        return []
+    if re.fullmatch(r"\d*\s*吋模具\s*\d*", clean):
+        return []
+    parts = [part.strip(" ：:%") for part in re.split(r"[、，,;；%]+", clean) if part.strip(" ：:%")]
+    result: list[str] = []
+    for part in parts:
+        compact = re.sub(r"\s+", "", part)
+        if "黑巧克力雞蛋液適量" in compact:
+            result.extend(["黑巧克力 適量", "雞蛋液 適量"])
+            continue
+        # Split a source paragraph containing several independently measured items.
+        part_for_scan = re.sub(r"\([^)]*\)|（[^）]*）", "", part)
+        tokens = list(AMOUNT_SCAN.finditer(part_for_scan))
+        if len(tokens) > 1:
+            cursor = 0
+            pieces = []
+            for token in tokens:
+                item_name = part_for_scan[cursor:token.start()].strip()
+                if item_name:
+                    pieces.append(f"{item_name} {token.group(0)}")
+                cursor = token.end()
+            tail = part_for_scan[cursor:].strip()
+            if tail and not any(char.isdigit() for char in tail):
+                pieces.append(tail)
+            result.extend(pieces)
+        else:
+            result.append(part)
+    return result
 
 
 def _amount(line: str) -> tuple[str, str, str | None, str]:
     line = unicodedata.normalize("NFKC", line)
-    clean = re.sub(r"^[\s•·\-\d.、]+", "", line).strip()
-    qualitative = re.search(r"(適量|少許|少量|酌量|依個人口味|依喜好)\s*$", clean)
+    clean = re.sub(r"^[\s•·\-]+", "", line).strip()
+    notes = re.findall(r"\([^)]*\)|（[^）]*）", clean)
+    measurable = re.sub(r"\([^)]*\)|（[^）]*）", "", clean).strip()
+    measurable = re.sub(r"[（(][^）)]*$", "", measurable).strip()
+    qualitative = re.search(r"(適量|少許|少量|酌量|依個人口味|依喜好)\s*$", measurable)
     if qualitative:
-        name = clean[:qualitative.start()].strip(" ：:，,（(）)") or clean
-        return name, "as_needed", None, qualitative.group(1)
-    match = AMOUNT.search(clean)
+        name = _clean_name(measurable[:qualitative.start()])
+        qtext = qualitative.group(1) + ("".join(notes) if notes else "")
+        return name, "as_needed", None, qtext
+    match = AMOUNT.search(measurable)
     if not match:
-        return clean or line.strip(), "as_needed", None, "原文未標示用量"
-    name = clean[:match.start()].strip(" ：:，,（(）)") or clean
+        incomplete = re.search(r"(\d+(?:\.\d+)?\s*[~\-–—至]\s*)$", measurable)
+        if incomplete:
+            name = _clean_name(measurable[:incomplete.start()])
+            return name, "as_needed", None, incomplete.group(1).strip() + ("".join(notes) if notes else "")
+        name = _clean_name(measurable)
+        return name, "as_needed", None, "原文未標示用量"
+    name = _clean_name(measurable[:match.start()])
     raw, unit_text = match.group(1), match.group(2) or ""
     unit = UNIT_MAP.get(unit_text, "as_needed")
     numeric = raw.replace(" ", "")
     chinese_numbers = {"半":"0.5", "一":"1", "二":"2", "兩":"2", "三":"3", "四":"4", "五":"5", "六":"6", "七":"7", "八":"8", "九":"9", "十":"10"}
     if numeric in chinese_numbers:
         numeric = chinese_numbers[numeric]
-    if "-" in numeric or "~" in numeric or "至" in numeric:
+    if any(symbol in numeric for symbol in ("-","~","–","—","至")):
         value = None
     elif "/" in numeric:
         a,b=numeric.split("/",1)
@@ -110,8 +189,80 @@ def _amount(line: str) -> tuple[str, str, str | None, str]:
     if unit == "g" and unit_text == "斤" and value is not None: value = str(float(value)*600)
     if unit == "g" and unit_text == "兩" and value is not None: value = str(float(value)*37.5)
     if unit == "as_needed": value = None
-    amount_text = (raw + (unit_text or "")).replace(" ", "")
+    amount_text = (raw + (unit_text or "")).replace(" ", "") + ("".join(notes) if notes else "")
     return name, unit, value, amount_text
+
+
+def _merge_ingredient(db: sqlite3.Connection, alias_name: str, canonical_name: str) -> None:
+    alias = db.execute("SELECT id FROM ingredients WHERE name=?", (alias_name,)).fetchone()
+    canonical = db.execute("SELECT id,aliases_json FROM ingredients WHERE name=?", (canonical_name,)).fetchone()
+    if alias is None or alias_name == canonical_name:
+        return
+    if canonical is None:
+        db.execute("UPDATE ingredients SET name=? WHERE id=?", (canonical_name, alias[0]))
+        return
+    old_id, new_id = int(alias[0]), int(canonical[0])
+    for row in db.execute("SELECT recipe_id,quantity_value,quantity_text,unit,is_required,is_primary,preparation_note FROM recipe_ingredients WHERE ingredient_id=?", (old_id,)).fetchall():
+        existing = db.execute("SELECT quantity_value,quantity_text,unit,is_required,is_primary,preparation_note FROM recipe_ingredients WHERE recipe_id=? AND ingredient_id=?", (row[0],new_id)).fetchone()
+        if existing:
+            texts = [r[0] or (f"{r[1]} {r[2]}" if r[1] is not None else "") for r in (existing,row)]
+            text_value = "；".join(dict.fromkeys(t for t in texts if t)) or None
+            notes = "；".join(dict.fromkeys(t for t in (existing[5],row[6]) if t)) or None
+            db.execute("UPDATE recipe_ingredients SET quantity_value=NULL,quantity_text=?,unit='as_needed',is_required=?,is_primary=?,preparation_note=? WHERE recipe_id=? AND ingredient_id=?", (text_value,max(existing[3],row[4]),max(existing[4],row[5]),notes,row[0],new_id))
+            db.execute("DELETE FROM recipe_ingredients WHERE recipe_id=? AND ingredient_id=?", (row[0],old_id))
+        else:
+            db.execute("UPDATE recipe_ingredients SET ingredient_id=? WHERE recipe_id=? AND ingredient_id=?", (new_id,row[0],old_id))
+    for search_id, in db.execute("SELECT search_request_id FROM search_request_ingredients WHERE ingredient_id=?",(old_id,)).fetchall():
+        if db.execute("SELECT 1 FROM search_request_ingredients WHERE search_request_id=? AND ingredient_id=?",(search_id,new_id)).fetchone():
+            db.execute("DELETE FROM search_request_ingredients WHERE search_request_id=? AND ingredient_id=?",(search_id,old_id))
+        else:
+            db.execute("UPDATE search_request_ingredients SET ingredient_id=? WHERE search_request_id=? AND ingredient_id=?",(new_id,search_id,old_id))
+    for source_id, substitute_id, usage, adjustment in db.execute("SELECT source_ingredient_id,substitute_ingredient_id,usage_note,cooking_adjustment FROM ingredient_substitutions WHERE source_ingredient_id=? OR substitute_ingredient_id=?",(old_id,old_id)).fetchall():
+        new_source = new_id if source_id == old_id else source_id
+        new_substitute = new_id if substitute_id == old_id else substitute_id
+        db.execute("DELETE FROM ingredient_substitutions WHERE source_ingredient_id=? AND substitute_ingredient_id=?",(source_id,substitute_id))
+        if new_source != new_substitute:
+            db.execute("INSERT OR IGNORE INTO ingredient_substitutions(source_ingredient_id,substitute_ingredient_id,usage_note,cooking_adjustment) VALUES(?,?,?,?)",(new_source,new_substitute,usage,adjustment))
+    try:
+        aliases = json.loads(canonical[1])
+    except (TypeError,json.JSONDecodeError):
+        aliases = []
+    if alias_name not in aliases:
+        aliases.append(alias_name)
+        db.execute("UPDATE ingredients SET aliases_json=? WHERE id=?",(json.dumps(aliases,ensure_ascii=False),new_id))
+    db.execute("DELETE FROM ingredients WHERE id=?",(old_id,))
+
+
+def _merge_named_aliases(db: sqlite3.Connection) -> None:
+    for old, new in ALIASES.items():
+        _merge_ingredient(db, old, new)
+
+
+def _prune_unused_docx_ingredients(db: sqlite3.Connection) -> None:
+    db.execute("""DELETE FROM ingredients WHERE slug LIKE 'docx-i-%'
+        AND NOT EXISTS (SELECT 1 FROM recipe_ingredients ri WHERE ri.ingredient_id=ingredients.id)
+        AND NOT EXISTS (SELECT 1 FROM search_request_ingredients sri WHERE sri.ingredient_id=ingredients.id)
+        AND NOT EXISTS (SELECT 1 FROM ingredient_substitutions s WHERE s.source_ingredient_id=ingredients.id OR s.substitute_ingredient_id=ingredients.id)""")
+
+
+def _save_ingredient(db: sqlite3.Connection, recipe_id: int, ingredient_id: int, value: str | None, text_value: str, unit: str) -> None:
+    old = db.execute("SELECT quantity_value,quantity_text,unit,preparation_note FROM recipe_ingredients WHERE recipe_id=? AND ingredient_id=?",(recipe_id,ingredient_id)).fetchone()
+    if old is None:
+        db.execute("INSERT INTO recipe_ingredients(recipe_id,ingredient_id,quantity_value,quantity_text,unit) VALUES(?,?,?,?,?)",(recipe_id,ingredient_id,value,text_value,unit if unit in {"g","ml","piece"} else "as_needed"))
+        return
+    prior = old[1] or (f"{old[0]} {old[2]}" if old[0] is not None else "")
+    combined = "；".join(dict.fromkeys(x for x in (prior,text_value) if x))
+    db.execute("UPDATE recipe_ingredients SET quantity_value=NULL,quantity_text=?,unit='as_needed' WHERE recipe_id=? AND ingredient_id=?",(combined,recipe_id,ingredient_id))
+
+
+def _save_seasoning(db: sqlite3.Connection, recipe_id: int, seasoning_id: int, value: str | None, text_value: str, unit: str) -> None:
+    old = db.execute("SELECT quantity_value,quantity_text,unit FROM recipe_seasonings WHERE recipe_id=? AND seasoning_id=?",(recipe_id,seasoning_id)).fetchone()
+    if old is None:
+        db.execute("INSERT INTO recipe_seasonings(recipe_id,seasoning_id,quantity_value,quantity_text,unit) VALUES(?,?,?,?,?)",(recipe_id,seasoning_id,value,text_value,unit))
+        return
+    prior = old[1] or (f"{old[0]} {old[2]}" if old[0] is not None else "")
+    combined = "；".join(dict.fromkeys(x for x in (prior,text_value) if x))
+    db.execute("UPDATE recipe_seasonings SET quantity_value=NULL,quantity_text=?,unit='as_needed' WHERE recipe_id=? AND seasoning_id=?",(combined,recipe_id,seasoning_id))
 
 
 def _servings(text: str) -> int | None:
@@ -126,7 +277,8 @@ def import_recipes(db: sqlite3.Connection) -> int:
     imported = 0
     for item in recipes:
         slug = "docx-" + hashlib.sha1(item["name"].encode("utf-8")).hexdigest()[:16]
-        if db.execute("SELECT 1 FROM recipes WHERE slug=? OR name=?", (slug,item["name"])).fetchone():
+        existing = db.execute("SELECT id FROM recipes WHERE slug=?", (slug,)).fetchone()
+        if existing is None and db.execute("SELECT 1 FROM recipes WHERE name=?", (item["name"],)).fetchone():
             continue
         cuisine_text = item["cuisine_text"].split("、")[0]
         cuisine = CUISINES.get(cuisine_text, "other")
@@ -135,26 +287,31 @@ def import_recipes(db: sqlite3.Connection) -> int:
         image_file = item.get("image_file")
         image_path = f"/images/recipes/{image_file}" if image_file and (IMAGE_DIR / image_file).is_file() else None
         description = "依使用者提供的《食譜.docx》整理；原文未附來源網址。"
-        cur = db.execute("""INSERT INTO recipes(slug,name,cuisine_type,cuisine_label,description,cook_time_min,base_servings,base_servings_text,source_name,image_path)
-            VALUES(?,?,?,?,?,NULL,?,?,?,?)""", (slug,item["name"],cuisine,item["cuisine_text"],description,servings,servings_text,"使用者提供的《食譜.docx》",image_path))
-        rid = int(cur.lastrowid)
+        if existing:
+            rid = int(existing[0])
+            for table in ("recipe_ingredients","recipe_seasonings","recipe_equipment","recipe_steps"):
+                db.execute(f"DELETE FROM {table} WHERE recipe_id=?",(rid,))
+            db.execute("UPDATE recipes SET cuisine_type=?,cuisine_label=?,description=?,cook_time_min=NULL,base_servings=?,base_servings_text=?,source_name=?,image_path=? WHERE id=?",(cuisine,item["cuisine_text"],description,servings,servings_text,"使用者提供的《食譜.docx》",image_path,rid))
+        else:
+            cur = db.execute("""INSERT INTO recipes(slug,name,cuisine_type,cuisine_label,description,cook_time_min,base_servings,base_servings_text,source_name,image_path)
+                VALUES(?,?,?,?,?,NULL,?,?,?,?)""", (slug,item["name"],cuisine,item["cuisine_text"],description,servings,servings_text,"使用者提供的《食譜.docx》",image_path))
+            rid = int(cur.lastrowid)
         for section, is_seasoning in ((item.get("ingredient_lines",[]),False),(item.get("seasoning_lines",[]),True)):
             for line in section:
-                name,unit,value,quantity_text = _amount(line)
-                if not name: continue
-                if name.endswith(("：", ":")) or name in {"醃料", "醬汁", "塔皮", "檸檬餡", "糖水", "焦糖", "餅乾底", "乳酪餡", "糖霜", "餅殼", "巧克力內餡"}:
-                    continue
-                names = [part.strip() for part in re.split(r"[、，,]", name) if part.strip()] if "或" not in name else [name]
-                for item_name in names:
+                for segment in _segments(line):
+                    name,unit,value,quantity_text = _amount(segment)
+                    item_name = _clean_name(name)
+                    if not item_name or item_name in DROP_ITEM or item_name in HEADINGS:
+                        continue
                     seasoning = is_seasoning or item_name in KNOWN_SEASONINGS
                     item_unit, item_value = unit, value
                     if seasoning and item_unit == "piece":
                         item_unit, item_value = "as_needed", None
                     iid = _catalog(db,item_name,seasoning)
                     if seasoning:
-                        db.execute("INSERT OR IGNORE INTO recipe_seasonings(recipe_id,seasoning_id,quantity_value,quantity_text,unit) VALUES(?,?,?,?,?)",(rid,iid,item_value,quantity_text,item_unit))
+                        _save_seasoning(db,rid,iid,item_value,quantity_text,item_unit)
                     else:
-                        db.execute("INSERT OR IGNORE INTO recipe_ingredients(recipe_id,ingredient_id,quantity_value,quantity_text,unit) VALUES(?,?,?,?,?)",(rid,iid,item_value,quantity_text,item_unit if item_unit in {"g","ml","piece"} else "as_needed"))
+                        _save_ingredient(db,rid,iid,item_value,quantity_text,item_unit)
         for line in item.get("equipment_lines",[]):
             for name in re.split(r"[、，,/或]+",line):
                 name=name.strip()
@@ -167,6 +324,8 @@ def import_recipes(db: sqlite3.Connection) -> int:
         for n, step in enumerate(item["steps"],1):
             db.execute("INSERT INTO recipe_steps(recipe_id,step_number,instruction) VALUES(?,?,?)",(rid,n,step))
         imported += 1
+    _merge_named_aliases(db)
+    _prune_unused_docx_ingredients(db)
     return imported
 
 
