@@ -5,9 +5,11 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import sqlite3
 import sys
 import time
+from decimal import Decimal, ROUND_HALF_UP, InvalidOperation
 from uuid import uuid4
 from http.cookies import CookieError, SimpleCookie
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -39,6 +41,30 @@ def connect_db() -> sqlite3.Connection:
     if "image_path" not in columns:
         connection.execute("ALTER TABLE recipes ADD COLUMN image_path TEXT")
     return connection
+
+
+def scaled_ingredient_quantity(
+    quantity: object, quantity_text: object, base_servings: object, requested_servings: object
+) -> tuple[str | None, str | None]:
+    """Scale numeric amounts and source-style numeric text without changing originals."""
+    if base_servings is None or requested_servings is None:
+        return None, None
+    try:
+        raw_text = str(quantity_text).strip() if quantity_text is not None else ""
+        match = re.match(r"^\s*(\d+(?:\.\d+)?|\d+\s*/\s*\d+)\s*(.*?)\s*$", raw_text)
+        raw = match.group(1) if match else str(quantity).strip() if quantity is not None else ""
+        if not raw:
+            return None, None
+        if "/" in raw:
+            numerator, denominator = raw.split("/", 1)
+            amount = Decimal(numerator.strip()) / Decimal(denominator.strip())
+        else:
+            amount = Decimal(raw)
+        scaled = amount * Decimal(str(requested_servings)) / Decimal(str(base_servings))
+        formatted = format(scaled.quantize(Decimal("0.001"), rounding=ROUND_HALF_UP).normalize(), "f")
+        return formatted, f"{formatted}{match.group(2)}" if match else None
+    except (InvalidOperation, ValueError, ZeroDivisionError):
+        return None, None
 
 
 def connect_auth_db() -> sqlite3.Connection:
@@ -478,7 +504,7 @@ class RecipeHandler(SimpleHTTPRequestHandler):
                 return
             ingredients = [dict(row) for row in connection.execute(
                 """SELECT i.id AS ingredient_id, i.name, i.category, ri.quantity_value, ri.quantity_text,
-                          ri.unit, ri.is_required, ri.is_primary, ri.preparation_note
+                          ri.unit, COALESCE(ri.is_required, 1) AS is_required, ri.is_primary, ri.preparation_note
                    FROM recipe_ingredients ri JOIN ingredients i ON i.id=ri.ingredient_id
                    WHERE ri.recipe_id=? ORDER BY ri.is_primary DESC, i.name""",
                 (recipe["id"],),
@@ -521,6 +547,10 @@ class RecipeHandler(SimpleHTTPRequestHandler):
         servings = body.get("servings")
         if servings is None and default_servings is not None:
             servings = default_servings
+        for ingredient in ingredients:
+            ingredient["adjusted_quantity_value"], ingredient["adjusted_quantity_text"] = scaled_ingredient_quantity(
+                ingredient["quantity_value"], ingredient["quantity_text"], recipe["base_servings"], servings
+            )
         with RecipeMatcher.from_path(DATABASE_PATH) as matcher:
             match = next(
                 item for item in matcher.match(

@@ -264,7 +264,8 @@ class RecipeMatcher:
 
         for row in ingredient_rows:
             ingredient_id = int(row["ingredient_id"])
-            required = bool(row["is_required"])
+            # Older imported rows can have NULL here; only an explicit 0 means optional.
+            required = row["is_required"] is None or bool(row["is_required"])
             if required:
                 required_ingredient_count += 1
             if ingredient_id in ingredient_ids:
@@ -327,7 +328,7 @@ class RecipeMatcher:
 
         for row in seasoning_rows:
             seasoning_id = int(row["seasoning_id"])
-            required = bool(row["is_required"])
+            required = row["is_required"] is None or bool(row["is_required"])
             is_spicy = bool(row["is_spicy"])
             skipped_for_preference = is_spicy and not eats_spicy
             present = seasoning_id in seasoning_ids

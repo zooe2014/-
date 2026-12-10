@@ -275,12 +275,13 @@ def _prune_unused_docx_ingredients(db: sqlite3.Connection) -> None:
 
 def _save_ingredient(db: sqlite3.Connection, recipe_id: int, ingredient_id: int, value: str | None, text_value: str, unit: str) -> None:
     old = db.execute("SELECT quantity_value,quantity_text,unit,preparation_note FROM recipe_ingredients WHERE recipe_id=? AND ingredient_id=?",(recipe_id,ingredient_id)).fetchone()
+    is_required = 0 if "可省略" in text_value else 1
     if old is None:
-        db.execute("INSERT INTO recipe_ingredients(recipe_id,ingredient_id,quantity_value,quantity_text,unit) VALUES(?,?,?,?,?)",(recipe_id,ingredient_id,value,text_value,unit if unit in {"g","ml","piece"} else "as_needed"))
+        db.execute("INSERT INTO recipe_ingredients(recipe_id,ingredient_id,quantity_value,quantity_text,unit,is_required,is_primary) VALUES(?,?,?,?,?,?,0)",(recipe_id,ingredient_id,value,text_value,unit if unit in {"g","ml","piece"} else "as_needed",is_required))
         return
     prior = old[1] or (f"{old[0]} {old[2]}" if old[0] is not None else "")
     combined = "；".join(dict.fromkeys(x for x in (prior,text_value) if x))
-    db.execute("UPDATE recipe_ingredients SET quantity_value=NULL,quantity_text=?,unit='as_needed' WHERE recipe_id=? AND ingredient_id=?",(combined,recipe_id,ingredient_id))
+    db.execute("UPDATE recipe_ingredients SET quantity_value=NULL,quantity_text=?,unit='as_needed',is_required=MAX(COALESCE(is_required,1),?) WHERE recipe_id=? AND ingredient_id=?",(combined,is_required,recipe_id,ingredient_id))
 
 
 def _save_seasoning(db: sqlite3.Connection, recipe_id: int, seasoning_id: int, value: str | None, text_value: str, unit: str) -> None:
