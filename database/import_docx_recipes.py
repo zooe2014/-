@@ -1,0 +1,192 @@
+"""Import the recipes transcribed from the supplied Word document."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import unicodedata
+import re
+import sqlite3
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SOURCE = ROOT / "database" / "user_recipes_docx.json"
+IMAGE_DIR = ROOT / "web" / "static" / "images" / "recipes"
+DB_PATH = ROOT / "data" / "菜就多煉.sqlite3"
+CUISINES = {"台式": "taiwanese", "中式": "chinese", "日式": "japanese", "韓式": "korean", "西式": "western", "甜點": "dessert", "其他": "other"}
+KNOWN_SEASONINGS = {"鹽", "鹽巴", "砂糖", "糖", "糖粉", "黑糖", "醬油", "醬油膏", "蠔油", "食用油", "香油", "麻油", "橄欖油", "植物油", "沙拉油", "奶油", "黑胡椒", "白胡椒", "味噌", "韓式大醬", "韓式辣醬", "白芝麻", "米酒", "醋", "白醋", "蜂蜜", "番茄醬", "番茄糊", "美乃滋", "起司", "奶粉", "可可粉", "泡打粉", "酵母", "檸檬汁", "義式香料"}
+AMOUNT = re.compile(r"\s*(\d+(?:\.\d+)?(?:\s*/\s*\d+)?|\d+\s*[-~至]\s*\d+|半|一|二|兩|三|四|五|六|七|八|九|十)\s*(公斤|kg|KG|公克|克|g|G|毫升|ml|ML|cc|CC|公升|升|大匙|小匙|茶匙|湯匙|匙|顆|個|條|片|瓣|朵|把|包|罐|杯|碗|根|尾|隻|粒|份|張|片|塊|盒|斤|兩|支|撮|小撮|滴|束|口)?\s*$")
+UNIT_MAP = {"公斤":"g", "kg":"g", "KG":"g", "公克":"g", "克":"g", "g":"g", "G":"g", "毫升":"ml", "ml":"ml", "ML":"ml", "cc":"ml", "CC":"ml", "公升":"ml", "升":"ml", "大匙":"tbsp", "湯匙":"tbsp", "小匙":"tsp", "茶匙":"tsp", "匙":"as_needed", "顆":"piece", "個":"piece", "條":"piece", "片":"piece", "瓣":"piece", "朵":"piece", "把":"piece", "包":"piece", "罐":"piece", "杯":"piece", "碗":"piece", "根":"piece", "尾":"piece", "隻":"piece", "粒":"piece", "份":"piece", "張":"piece", "塊":"piece", "盒":"piece", "斤":"g", "兩":"piece", "支":"piece", "撮":"as_needed", "小撮":"as_needed", "滴":"piece", "束":"piece", "口":"piece"}
+
+
+def _slug(prefix: str, name: str) -> str:
+    digest = hashlib.sha1(name.encode("utf-8")).hexdigest()[:10]
+    return f"docx-{prefix}-{digest}"
+
+
+def _ensure_schema(db: sqlite3.Connection) -> None:
+    """Upgrade older local DB tables while preserving IDs and child rows."""
+    recipe_sql = db.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='recipes'").fetchone()[0]
+    if "dessert" not in recipe_sql or "base_servings_text" not in recipe_sql:
+        db.execute("DROP TABLE IF EXISTS recipes_new")
+        old = {r[1] for r in db.execute("PRAGMA table_info(recipes)")}
+        db.execute("""CREATE TABLE recipes_new (
+            id INTEGER PRIMARY KEY, slug TEXT NOT NULL UNIQUE, name TEXT NOT NULL UNIQUE,
+            cuisine_type TEXT NOT NULL CHECK(cuisine_type IN ('taiwanese','japanese','korean','western','chinese','dessert','other')),
+            cuisine_label TEXT, description TEXT NOT NULL, cook_time_min INTEGER CHECK(cook_time_min IS NULL OR cook_time_min>0),
+            base_servings INTEGER CHECK(base_servings IS NULL OR base_servings>0), base_servings_text TEXT,
+            source_name TEXT, source_url TEXT, source_license TEXT, image_path TEXT,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)""")
+        columns = ["id","slug","name","cuisine_type","description","cook_time_min","base_servings","source_name","source_url","source_license","image_path","created_at"]
+        select = [c if c in old else ("NULL AS " + c) for c in columns]
+        select += ["NULL AS cuisine_label", "NULL AS base_servings_text"]
+        db.execute(f"INSERT INTO recipes_new ({','.join(columns+['cuisine_label','base_servings_text'])}) SELECT {','.join(select)} FROM recipes")
+        db.execute("DROP TABLE recipes")
+        db.execute("ALTER TABLE recipes_new RENAME TO recipes")
+    for table, ref in (("recipe_ingredients", "ingredient_id"), ("recipe_seasonings", "seasoning_id")):
+        cols = {r[1] for r in db.execute(f"PRAGMA table_info({table})")}
+        if "quantity_text" not in cols or "as_needed" not in db.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name=?", (table,)).fetchone()[0]:
+            db.execute(f"DROP TABLE IF EXISTS {table}_new")
+            item_table = "ingredients" if table == "recipe_ingredients" else "seasonings"
+            extra = ", is_primary INTEGER NOT NULL DEFAULT 0 CHECK(is_primary IN (0,1)), preparation_note TEXT" if table == "recipe_ingredients" else ", taste_adjustable INTEGER NOT NULL DEFAULT 1 CHECK(taste_adjustable IN (0,1))"
+            flags = "is_required, is_primary, preparation_note" if table == "recipe_ingredients" else "is_required, taste_adjustable"
+            defaults = "is_required, is_primary, preparation_note" if table == "recipe_ingredients" else "is_required, taste_adjustable"
+            default_select = "is_required, is_primary, preparation_note" if table == "recipe_ingredients" else "is_required, taste_adjustable"
+            unit_check = "'g','ml','piece','as_needed'" if table == "recipe_ingredients" else "'g','ml','tsp','tbsp','as_needed'"
+            db.execute(f"CREATE TABLE {table}_new (recipe_id INTEGER NOT NULL REFERENCES recipes(id) ON DELETE CASCADE, {ref} INTEGER NOT NULL REFERENCES {item_table}(id), quantity_value TEXT CHECK(quantity_value IS NULL OR CAST(quantity_value AS REAL)>0), quantity_text TEXT, unit TEXT NOT NULL CHECK(unit IN ({unit_check})), {default_select}, PRIMARY KEY(recipe_id,{ref}))")
+            sel = f"recipe_id,{ref},quantity_value,NULL,unit,{flags}"
+            db.execute(f"INSERT INTO {table}_new SELECT {sel} FROM {table}")
+            db.execute(f"DROP TABLE {table}")
+            db.execute(f"ALTER TABLE {table}_new RENAME TO {table}")
+    db.execute("CREATE INDEX IF NOT EXISTS idx_recipes_cuisine_time ON recipes(cuisine_type,cook_time_min)")
+
+
+def _catalog(db: sqlite3.Connection, item: str, seasoning: bool) -> int:
+    table = "seasonings" if seasoning else "ingredients"
+    row = db.execute(f"SELECT id FROM {table} WHERE name=?", (item,)).fetchone()
+    if row:
+        return int(row[0])
+    if not seasoning:
+        for ident, aliases in db.execute("SELECT id,aliases_json FROM ingredients"):
+            try:
+                if item in json.loads(aliases):
+                    return int(ident)
+            except (TypeError, json.JSONDecodeError):
+                continue
+    slug = _slug("s" if seasoning else "i", item)
+    category = "食譜調味" if seasoning else "食譜食材"
+    if seasoning:
+        db.execute("INSERT OR IGNORE INTO seasonings(slug,name,category) VALUES(?,?,?)", (slug,item,category))
+    else:
+        db.execute("INSERT OR IGNORE INTO ingredients(slug,name,category) VALUES(?,?,?)", (slug,item,category))
+    return int(db.execute(f"SELECT id FROM {table} WHERE name=?", (item,)).fetchone()[0])
+
+
+def _amount(line: str) -> tuple[str, str, str | None, str]:
+    line = unicodedata.normalize("NFKC", line)
+    clean = re.sub(r"^[\s•·\-\d.、]+", "", line).strip()
+    qualitative = re.search(r"(適量|少許|少量|酌量|依個人口味|依喜好)\s*$", clean)
+    if qualitative:
+        name = clean[:qualitative.start()].strip(" ：:，,（(）)") or clean
+        return name, "as_needed", None, qualitative.group(1)
+    match = AMOUNT.search(clean)
+    if not match:
+        return clean or line.strip(), "as_needed", None, "原文未標示用量"
+    name = clean[:match.start()].strip(" ：:，,（(）)") or clean
+    raw, unit_text = match.group(1), match.group(2) or ""
+    unit = UNIT_MAP.get(unit_text, "as_needed")
+    numeric = raw.replace(" ", "")
+    chinese_numbers = {"半":"0.5", "一":"1", "二":"2", "兩":"2", "三":"3", "四":"4", "五":"5", "六":"6", "七":"7", "八":"8", "九":"9", "十":"10"}
+    if numeric in chinese_numbers:
+        numeric = chinese_numbers[numeric]
+    if "-" in numeric or "~" in numeric or "至" in numeric:
+        value = None
+    elif "/" in numeric:
+        a,b=numeric.split("/",1)
+        value = str(float(a)/float(b))
+    else:
+        value = numeric
+    if unit == "g" and unit_text == "公斤" and value is not None: value = str(float(value)*1000)
+    if unit == "g" and unit_text == "斤" and value is not None: value = str(float(value)*600)
+    if unit == "g" and unit_text == "兩" and value is not None: value = str(float(value)*37.5)
+    if unit == "as_needed": value = None
+    amount_text = (raw + (unit_text or "")).replace(" ", "")
+    return name, unit, value, amount_text
+
+
+def _servings(text: str) -> int | None:
+    m = re.fullmatch(r"\s*(\d+)\s*人(?:份)?\s*", text)
+    return int(m.group(1)) if m else None
+
+
+def import_recipes(db: sqlite3.Connection) -> int:
+    _ensure_schema(db)
+    recipes = json.loads(SOURCE.read_text(encoding="utf-8"))
+    known_equipment = {row[1]: row[0] for row in db.execute("SELECT id,name FROM equipment")}
+    imported = 0
+    for item in recipes:
+        slug = "docx-" + hashlib.sha1(item["name"].encode("utf-8")).hexdigest()[:16]
+        if db.execute("SELECT 1 FROM recipes WHERE slug=? OR name=?", (slug,item["name"])).fetchone():
+            continue
+        cuisine_text = item["cuisine_text"].split("、")[0]
+        cuisine = CUISINES.get(cuisine_text, "other")
+        servings_text = item["servings_text"].strip()
+        servings = _servings(servings_text)
+        image_file = item.get("image_file")
+        image_path = f"/images/recipes/{image_file}" if image_file and (IMAGE_DIR / image_file).is_file() else None
+        description = "依使用者提供的《食譜.docx》整理；原文未附來源網址。"
+        cur = db.execute("""INSERT INTO recipes(slug,name,cuisine_type,cuisine_label,description,cook_time_min,base_servings,base_servings_text,source_name,image_path)
+            VALUES(?,?,?,?,?,NULL,?,?,?,?)""", (slug,item["name"],cuisine,item["cuisine_text"],description,servings,servings_text,"使用者提供的《食譜.docx》",image_path))
+        rid = int(cur.lastrowid)
+        for section, is_seasoning in ((item.get("ingredient_lines",[]),False),(item.get("seasoning_lines",[]),True)):
+            for line in section:
+                name,unit,value,quantity_text = _amount(line)
+                if not name: continue
+                if name.endswith(("：", ":")) or name in {"醃料", "醬汁", "塔皮", "檸檬餡", "糖水", "焦糖", "餅乾底", "乳酪餡", "糖霜", "餅殼", "巧克力內餡"}:
+                    continue
+                names = [part.strip() for part in re.split(r"[、，,]", name) if part.strip()] if "或" not in name else [name]
+                for item_name in names:
+                    seasoning = is_seasoning or item_name in KNOWN_SEASONINGS
+                    item_unit, item_value = unit, value
+                    if seasoning and item_unit == "piece":
+                        item_unit, item_value = "as_needed", None
+                    iid = _catalog(db,item_name,seasoning)
+                    if seasoning:
+                        db.execute("INSERT OR IGNORE INTO recipe_seasonings(recipe_id,seasoning_id,quantity_value,quantity_text,unit) VALUES(?,?,?,?,?)",(rid,iid,item_value,quantity_text,item_unit))
+                    else:
+                        db.execute("INSERT OR IGNORE INTO recipe_ingredients(recipe_id,ingredient_id,quantity_value,quantity_text,unit) VALUES(?,?,?,?,?)",(rid,iid,item_value,quantity_text,item_unit if item_unit in {"g","ml","piece"} else "as_needed"))
+        for line in item.get("equipment_lines",[]):
+            for name in re.split(r"[、，,/或]+",line):
+                name=name.strip()
+                if not name: continue
+                eid=known_equipment.get(name)
+                if eid is None:
+                    db.execute("INSERT OR IGNORE INTO equipment(slug,name,category) VALUES(?,?,?)",(_slug("e",name),name,"appliance" if any(x in name for x in ("烤箱","氣炸鍋","電鍋","微波爐")) else "cookware"))
+                    eid=int(db.execute("SELECT id FROM equipment WHERE name=?",(name,)).fetchone()[0]); known_equipment[name]=eid
+                db.execute("INSERT OR IGNORE INTO recipe_equipment(recipe_id,equipment_id) VALUES(?,?)",(rid,eid))
+        for n, step in enumerate(item["steps"],1):
+            db.execute("INSERT INTO recipe_steps(recipe_id,step_number,instruction) VALUES(?,?,?)",(rid,n,step))
+        imported += 1
+    return imported
+
+
+def main() -> None:
+    db = sqlite3.connect(DB_PATH)
+    try:
+        db.execute("PRAGMA foreign_keys=OFF")
+        added = import_recipes(db)
+        db.execute("PRAGMA foreign_keys=ON")
+        issues = db.execute("PRAGMA foreign_key_check").fetchall()
+        if issues:
+            raise RuntimeError(f"Foreign key check failed: {issues[:5]}")
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+    finally:
+        db.close()
+    print(f"新增 {added} 道食譜。" if added else "這批食譜已匯入，沒有重複新增。")
+
+
+if __name__ == "__main__":
+    main()

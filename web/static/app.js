@@ -230,8 +230,10 @@ function tasteLabel(level) {
 }
 
 function cuisineLabel(value) {
-  return ({ chinese: '中式', taiwanese: '台式', japanese: '日式', korean: '韓式', western: '西式', any: '不限' })[value] || '不限';
+  return ({ chinese: '中式', taiwanese: '台式', japanese: '日式', korean: '韓式', western: '西式', dessert: '甜點', other: '其他', any: '不限' })[value] || '不限';
 }
+
+function recipeTime(value) { return value == null ? '原文未註明時間' : `${value} 分鐘`; }
 
 function navHeader(eyebrow, title, subtitle) {
   return `<div class="page-heading"><div class="eyebrow">${escapeHtml(eyebrow)}</div><h1 class="page-title">${escapeHtml(title)}</h1><p class="page-subtitle">${escapeHtml(subtitle)}</p></div>`;
@@ -285,7 +287,7 @@ function renderSearch() {
     <section class="section-card">
       <div class="section-head"><div><h2>🍳 料理類型</h2><p>器具依照你的常備設定自動套用</p></div></div>
       <div class="choice-row">${[
-        ['any', '不限'], ['taiwanese', '台式'], ['japanese', '日式'], ['korean', '韓式'], ['western', '西式'],
+        ['any', '不限'], ['taiwanese', '台式'], ['japanese', '日式'], ['korean', '韓式'], ['western', '西式'], ['chinese', '中式'], ['dessert', '甜點'], ['other', '其他'],
       ].map(([value, label]) => `<label class="choice-pill"><input type="radio" name="cuisine" value="${value}" ${state.cuisine === value ? 'checked' : ''}><span>${label}</span></label>`).join('')}</div>
       <div class="selection-summary"><span>口味：${tasteLabel(state.settings.taste_level)}${state.settings.eats_spicy ? '・吃辣' : '・不吃辣'}</span><button class="text-button" data-nav="settings">調整設定</button></div>
     </section>
@@ -336,7 +338,7 @@ function resultCard(recipe, favoriteSlugs) {
         ${recipeImage(recipe)}
         <div class="recipe-card-main">
           <div class="recipe-title-line"><h3 class="recipe-title">${escapeHtml(recipe.name)}</h3><span class="score-badge ${scoreClass}">${recipe.score} 分</span></div>
-          <p class="recipe-meta">${recipe.cook_time_min} 分鐘　·　${cuisineLabel(recipe.cuisine_type)}　·　${recipe.requested_servings == null ? '份量未註明（用量不換算）' : `${recipe.requested_servings} 人份`}</p>
+          <p class="recipe-meta">${recipeTime(recipe.cook_time_min)}　·　${escapeHtml(recipe.cuisine_label || cuisineLabel(recipe.cuisine_type))}　·　${recipe.base_servings_text ? `原食譜份量：${escapeHtml(recipe.base_servings_text)}` : recipe.requested_servings == null ? '份量未註明（用量不換算）' : `${recipe.requested_servings} 人份`}</p>
           <div class="tag-row">${ingredientTags}${equipmentTag}</div>
         </div>
         <button class="heart-button ${favoriteSlugs.has(recipe.slug) ? 'saved' : ''}" data-heart="${escapeHtml(recipe.slug)}" aria-label="${favoriteSlugs.has(recipe.slug) ? '取消收藏' : '收藏食譜'}">${favoriteSlugs.has(recipe.slug) ? '♥' : '♡'}</button>
@@ -420,7 +422,7 @@ function renderFavorites() {
           ${recipeImage(recipe)}
           <div class="recipe-card-main">
             <h3 class="recipe-title">${escapeHtml(recipe.name)}</h3>
-            <p class="recipe-meta">${recipe.cook_time_min} 分鐘　·　${cuisineLabel(recipe.cuisine_type)}</p>
+            <p class="recipe-meta">${recipeTime(recipe.cook_time_min)}　·　${escapeHtml(recipe.cuisine_label || cuisineLabel(recipe.cuisine_type))}${recipe.base_servings_text ? `　·　原食譜份量：${escapeHtml(recipe.base_servings_text)}` : ''}</p>
             <div class="tag-row"><span class="mini-tag">已收藏</span>${recipe.folder_name ? `<span class="mini-tag gold">${escapeHtml(recipe.folder_name)}</span>` : '<span class="mini-tag neutral">未分類</span>'}</div>
           </div>
           <button class="heart-button saved" data-heart="${escapeHtml(recipe.slug)}" aria-label="取消收藏">♥</button>
@@ -449,7 +451,7 @@ function renderDetail() {
     <button class="detail-back" data-action="detail-back">← 返回${state.detailSource === 'favorites' ? '收藏' : '推薦結果'}</button>
     <section class="detail-hero">
       ${recipeImage(recipe)}
-      <div><div class="eyebrow">STEP 04 · 食譜詳情</div><h1>${escapeHtml(recipe.name)}</h1><p>${recipe.cook_time_min} 分鐘　·　${match.requested_servings == null ? '份量未註明（用量不換算）' : `${match.requested_servings} 人份`}　·　${cuisineLabel(recipe.cuisine_type)}</p></div>
+      <div><div class="eyebrow">STEP 04 · 食譜詳情</div><h1>${escapeHtml(recipe.name)}</h1><p>${recipeTime(recipe.cook_time_min)}　·　${recipe.base_servings_text ? `原食譜份量：${escapeHtml(recipe.base_servings_text)}` : match.requested_servings == null ? '份量未註明（用量不換算）' : `${match.requested_servings} 人份`}　·　${escapeHtml(recipe.cuisine_label || cuisineLabel(recipe.cuisine_type))}</p></div>
     </section>
     ${recipe.source_url ? `<p class="helper-text">食譜來源：<a href="${escapeHtml(recipe.source_url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(recipe.source_name)}（${escapeHtml(recipe.source_license || '授權資訊未註明')}）</a></p>` : ''}
     ${match.missing_ingredients.filter((item) => item.available_substitutes.length).map((item) => `
@@ -461,7 +463,7 @@ function renderDetail() {
         const missing = missingById.get(item.ingredient_id);
         const status = !missing ? '<span class="mini-tag">手邊有</span>' : item.is_required ? '<span class="mini-tag red">必要 · 缺少</span>' : '<span class="mini-tag gold">可省略 · 缺少</span>';
         const alternatives = missing?.available_substitutes?.length ? `<span class="ingredient-note">替代：${missing.available_substitutes.map((sub) => `${escapeHtml(sub.name)}${sub.available ? '（手邊有）' : ''}`).join('、')}</span>` : '';
-        return `<div class="ingredient-line ${missing && item.is_required ? 'missing' : ''}"><div><span class="ingredient-name">${escapeHtml(item.name)}</span> ${status}<span class="ingredient-note">${escapeHtml(item.preparation_note || '')}</span>${alternatives}</div><span class="ingredient-amount">${escapeHtml(item.quantity_value)} ${escapeHtml(item.unit)}</span></div>`;
+        return `<div class="ingredient-line ${missing && item.is_required ? 'missing' : ''}"><div><span class="ingredient-name">${escapeHtml(item.name)}</span> ${status}<span class="ingredient-note">${escapeHtml(item.preparation_note || '')}</span>${alternatives}</div><span class="ingredient-amount">${escapeHtml(item.quantity_text || item.quantity_value || '原文未註明')}${item.quantity_text || !item.quantity_value ? '' : ` ${escapeHtml(item.unit)}`}</span></div>`;
       }).join('')}
     </section>
     <section class="detail-section">
@@ -469,10 +471,10 @@ function renderDetail() {
       ${match.adjusted_seasonings.map((item) => {
         const chosen = currentUnit.get(item.id) || item.unit;
         const availableValue = item.equivalents[chosen];
-        const amount = availableValue ?? item.amount;
+        const amount = item.unit === 'as_needed' || item.base_amount == null ? (item.quantity_text || item.amount) : (availableValue ?? item.amount);
         const displayUnit = availableValue ? chosen : item.unit;
         const warning = !availableValue && chosen !== item.unit ? item.unavailable_conversions[chosen] : '';
-        return `<div class="seasoning-line"><div><span class="ingredient-name">${escapeHtml(item.name)}${item.spicy ? ' 🌶' : ''}</span>${item.omitted_for_preference ? '<span class="ingredient-note">依你的設定不加辣</span>' : ''}${warning ? `<span class="ingredient-note">${escapeHtml(warning)}</span>` : ''}</div><div class="seasoning-amount"><strong>${escapeHtml(amount)} ${escapeHtml(displayUnit)}</strong> <select class="detail-unit-select" data-unit-id="${item.id}" aria-label="${escapeHtml(item.name)}的顯示單位">${units.map(([unit, label]) => `<option value="${unit}" ${chosen === unit ? 'selected' : ''} ${item.equivalents[unit] === undefined ? 'disabled' : ''}>${label}</option>`).join('')}</select></div></div>`;
+        return `<div class="seasoning-line"><div><span class="ingredient-name">${escapeHtml(item.name)}${item.spicy ? ' 🌶' : ''}</span>${item.omitted_for_preference ? '<span class="ingredient-note">依你的設定不加辣</span>' : ''}${warning ? `<span class="ingredient-note">${escapeHtml(warning)}</span>` : ''}</div><div class="seasoning-amount"><strong>${escapeHtml(amount)}${item.unit === 'as_needed' || item.base_amount == null ? '' : ` ${escapeHtml(displayUnit)}`}</strong>${item.unit === 'as_needed' ? '' : ` <select class="detail-unit-select" data-unit-id="${item.id}" aria-label="${escapeHtml(item.name)}的顯示單位">${units.map(([unit, label]) => `<option value="${unit}" ${chosen === unit ? 'selected' : ''} ${item.equivalents[unit] === undefined ? 'disabled' : ''}>${label}</option>`).join('')}</select>`}</div></div>`;
       }).join('')}
       <p class="helper-text">克數與體積需有該調味料的已確認密度才能互換；資料不足時保留原單位。</p>
     </section>

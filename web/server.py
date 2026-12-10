@@ -477,7 +477,7 @@ class RecipeHandler(SimpleHTTPRequestHandler):
                 self.send_json({"error": "找不到這道食譜"}, 404)
                 return
             ingredients = [dict(row) for row in connection.execute(
-                """SELECT i.id AS ingredient_id, i.name, i.category, ri.quantity_value,
+                """SELECT i.id AS ingredient_id, i.name, i.category, ri.quantity_value, ri.quantity_text,
                           ri.unit, ri.is_required, ri.is_primary, ri.preparation_note
                    FROM recipe_ingredients ri JOIN ingredients i ON i.id=ri.ingredient_id
                    WHERE ri.recipe_id=? ORDER BY ri.is_primary DESC, i.name""",
@@ -485,7 +485,7 @@ class RecipeHandler(SimpleHTTPRequestHandler):
             )]
             seasonings = [dict(row) for row in connection.execute(
                 """SELECT s.id AS seasoning_id, s.name, s.category, s.is_spicy,
-                          rs.quantity_value, rs.unit, rs.is_required, rs.taste_adjustable
+                          rs.quantity_value, rs.quantity_text, rs.unit, rs.is_required, rs.taste_adjustable
                    FROM recipe_seasonings rs JOIN seasonings s ON s.id=rs.seasoning_id
                    WHERE rs.recipe_id=? ORDER BY s.name""",
                 (recipe["id"],),
@@ -536,6 +536,8 @@ class RecipeHandler(SimpleHTTPRequestHandler):
                 "id": recipe["id"], "slug": recipe["slug"], "name": recipe["name"],
                 "cuisine_type": recipe["cuisine_type"], "description": recipe["description"],
                 "cook_time_min": recipe["cook_time_min"], "base_servings": recipe["base_servings"],
+                "base_servings_text": recipe["base_servings_text"] if "base_servings_text" in recipe.keys() else None,
+                "cuisine_label": recipe["cuisine_label"] if "cuisine_label" in recipe.keys() else None,
                 "image_path": recipe["image_path"],
                 "source_name": recipe["source_name"], "source_url": recipe["source_url"],
                 "source_license": recipe["source_license"],
@@ -578,7 +580,7 @@ class RecipeHandler(SimpleHTTPRequestHandler):
             placeholders = ",".join("?" for _ in slugs)
             with connect_db() as connection:
                 rows = connection.execute(
-                    f"""SELECT id,slug,name,cuisine_type,description,cook_time_min,base_servings,image_path
+                    f"""SELECT id,slug,name,cuisine_type,cuisine_label,description,cook_time_min,base_servings,base_servings_text,image_path
                         FROM recipes WHERE slug IN ({placeholders})""",
                     slugs,
                 ).fetchall()
@@ -596,8 +598,8 @@ class RecipeHandler(SimpleHTTPRequestHandler):
             return
         with connect_db() as connection:
             require_user(connection, user_id)
-            sql = """SELECT r.id, r.slug, r.name, r.cuisine_type, r.description,
-                            r.cook_time_min, r.base_servings, r.image_path, rf.folder_id, ff.name AS folder_name
+            sql = """SELECT r.id, r.slug, r.name, r.cuisine_type, r.cuisine_label, r.description,
+                            r.cook_time_min, r.base_servings, r.base_servings_text, r.image_path, rf.folder_id, ff.name AS folder_name
                      FROM recipe_favorites rf JOIN recipes r ON r.id=rf.recipe_id
                      LEFT JOIN favorite_folders ff ON ff.id=rf.folder_id
                      WHERE rf.user_id=?"""

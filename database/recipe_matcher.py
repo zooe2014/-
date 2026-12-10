@@ -125,7 +125,7 @@ class RecipeMatcher:
         Water is ignored as a relevance signal. If no distinctive ingredient is
         selected, selected seasonings provide the relevance filter instead.
         """
-        if cuisine_filter not in {"any", "taiwanese", "japanese", "korean", "western", "chinese"}:
+        if cuisine_filter not in {"any", "taiwanese", "japanese", "korean", "western", "chinese", "dessert", "other"}:
             raise ValueError("unsupported cuisine_filter")
 
         ingredient_ids = _as_id_set(available_ingredient_ids, "available_ingredient_ids")
@@ -187,7 +187,7 @@ class RecipeMatcher:
                 -len(item["matched_selected_ingredients"]),
                 not bool(item["ingredients_complete"]),
                 -int(item["required_seasonings_matched"]),
-                int(item["cook_time_min"]),
+                int(item["cook_time_min"]) if item["cook_time_min"] is not None else 10**9,
                 int(item["id"]),
             )
         )
@@ -302,7 +302,7 @@ class RecipeMatcher:
                 {
                     "id": ingredient_id,
                     "name": row["name"],
-                    "quantity": str(row["quantity_value"]),
+                    "quantity": row["quantity_text"] or str(row["quantity_value"] or ""),
                     "unit": row["unit"],
                     "required": required,
                     "primary": bool(row["is_primary"]),
@@ -344,13 +344,23 @@ class RecipeMatcher:
                     {
                         "id": seasoning_id,
                         "name": row["name"],
-                        "quantity": str(row["quantity_value"]),
+                        "quantity": row["quantity_text"] or str(row["quantity_value"] or ""),
                         "unit": row["unit"],
                         "required": required,
                         "spicy": is_spicy,
                     }
                 )
 
+            if row["quantity_value"] is None:
+                adjusted_seasonings.append({
+                    "id": seasoning_id, "name": row["name"], "base_amount": None,
+                    "base_unit": str(row["unit"]), "amount": row["quantity_text"] or "原文未註明",
+                    "unit": str(row["unit"]), "quantity_text": row["quantity_text"],
+                    "taste_adjustable": bool(row["taste_adjustable"]), "spicy": is_spicy,
+                    "omitted_for_preference": skipped_for_preference,
+                    "equivalents": {}, "unavailable_conversions": {},
+                })
+                continue
             base_amount = _parse_amount(row["quantity_value"])
             adjusted = base_amount * serving_factor
             if bool(row["taste_adjustable"]):
@@ -406,9 +416,11 @@ class RecipeMatcher:
             "slug": recipe["slug"],
             "name": recipe["name"],
             "cuisine_type": recipe["cuisine_type"],
+            "cuisine_label": recipe["cuisine_label"] if "cuisine_label" in recipe.keys() else None,
             "description": recipe["description"],
             "image_path": recipe["image_path"] if "image_path" in recipe.keys() else None,
-            "cook_time_min": int(recipe["cook_time_min"]),
+            "cook_time_min": int(recipe["cook_time_min"]) if recipe["cook_time_min"] is not None else None,
+            "base_servings_text": recipe["base_servings_text"] if "base_servings_text" in recipe.keys() else None,
             "base_servings": int(recipe["base_servings"]) if recipe["base_servings"] is not None else None,
             "requested_servings": servings,
             "score": float(score),

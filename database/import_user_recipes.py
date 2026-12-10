@@ -43,22 +43,23 @@ SEASONINGS = [
 
 def migrate_nullable_servings(db: sqlite3.Connection) -> None:
     sql = db.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='recipes'").fetchone()[0]
-    if "base_servings INTEGER NOT NULL" not in sql and all(
-        f"'{cuisine}'" in sql for cuisine in ("taiwanese", "japanese", "korean", "western", "chinese")
-    ):
+    columns = {row[1] for row in db.execute("PRAGMA table_info(recipes)")}
+    if all(name in columns for name in ("cuisine_label", "base_servings_text", "image_path")) and "dessert" in sql and "cook_time_min INTEGER NOT NULL" not in sql:
         return
+    db.execute("DROP TABLE IF EXISTS recipes_new")
     db.execute("""CREATE TABLE recipes_new (
         id INTEGER PRIMARY KEY, slug TEXT NOT NULL UNIQUE, name TEXT NOT NULL UNIQUE,
-        cuisine_type TEXT NOT NULL CHECK (cuisine_type IN ('taiwanese', 'japanese', 'korean', 'western', 'chinese')),
-        description TEXT NOT NULL, cook_time_min INTEGER NOT NULL CHECK (cook_time_min > 0),
+        cuisine_type TEXT NOT NULL CHECK (cuisine_type IN ('taiwanese', 'japanese', 'korean', 'western', 'chinese','dessert','other')),
+        cuisine_label TEXT, description TEXT NOT NULL, cook_time_min INTEGER CHECK (cook_time_min IS NULL OR cook_time_min > 0),
         base_servings INTEGER CHECK (base_servings IS NULL OR base_servings > 0),
-        source_name TEXT, source_url TEXT, source_license TEXT,
+        base_servings_text TEXT, source_name TEXT, source_url TEXT, source_license TEXT, image_path TEXT,
         created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     )""")
-    db.execute("""INSERT INTO recipes_new
-        (id,slug,name,cuisine_type,description,cook_time_min,base_servings,source_name,source_url,source_license,created_at)
-        SELECT id,slug,name,cuisine_type,description,cook_time_min,base_servings,source_name,source_url,source_license,created_at
-        FROM recipes""")
+    preserved = ["id","slug","name","cuisine_type","description","cook_time_min","base_servings","source_name","source_url","source_license","image_path","created_at"]
+    available = columns
+    target = ["cuisine_label" if "cuisine_label" in available else "NULL", "base_servings_text" if "base_servings_text" in available else "NULL"]
+    select = [name if name in available else "NULL" for name in preserved]
+    db.execute(f"INSERT INTO recipes_new(id,slug,name,cuisine_type,description,cook_time_min,base_servings,source_name,source_url,source_license,image_path,created_at,cuisine_label,base_servings_text) SELECT {','.join(select+target)} FROM recipes")
     db.execute("DROP TABLE recipes")
     db.execute("ALTER TABLE recipes_new RENAME TO recipes")
     db.execute("CREATE INDEX IF NOT EXISTS idx_recipes_cuisine_time ON recipes(cuisine_type,cook_time_min)")
