@@ -606,3 +606,11 @@ WHERE slug = 'docx-3392f5b2a66c854a';
 UPDATE recipes
 SET image_path = '/images/recipes/泡菜鍋.jpg'
 WHERE slug = 'docx-ac364b6f61229fe7';
+
+UPDATE recipes
+SET image_path = '/images/recipes/巴斯克乳酪蛋糕.jpeg'
+WHERE slug = 'docx-ae2b5b83373e5819';
+
+UPDATE recipes
+SET image_path = '/images/recipes/香蕉磅蛋糕.jpeg'
+WHERE slug = 'docx-61e950f084880e68';

@@ -44,6 +44,16 @@ def main() -> None:
         import_docx_recipes(connection)
         import_docx_substitutions(connection)
         connection.executescript(RECIPE_IMAGES_PATH.read_text(encoding="utf-8"))
+        for recipe_id, image_path in connection.execute(
+            "SELECT id, image_path FROM recipes WHERE image_path IS NOT NULL"
+        ).fetchall():
+            original_name = Path(image_path).name
+            optimized = ROOT / "web" / "static" / "images" / "recipes" / "optimized" / f"{original_name}.webp"
+            if optimized.is_file():
+                connection.execute(
+                    "UPDATE recipes SET image_path = ? WHERE id = ?",
+                    (f"/images/recipes/optimized/{original_name}.webp", recipe_id),
+                )
         connection.commit()
     finally:
         connection.close()

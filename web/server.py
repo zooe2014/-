@@ -132,6 +132,8 @@ class RecipeHandler(SimpleHTTPRequestHandler):
         parsed = urlsplit(self.path)
         if parsed.path in {"/app.js", "/styles.css"} and parse_qs(parsed.query).get("v"):
             self.send_header("Cache-Control", "public, max-age=31536000, immutable")
+        elif parsed.path.startswith("/images/recipes/"):
+            self.send_header("Cache-Control", "public, max-age=604800")
         super().end_headers()
 
     def send_index(self) -> None:

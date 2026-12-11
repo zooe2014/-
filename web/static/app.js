@@ -316,12 +316,18 @@ function renderSearch() {
 }
 
 function filterLabel(filter) {
-  return ({ all: '全部推薦', complete: '食材齊全', equipment: '器具不適用' })[filter];
+  return ({ all: '全部推薦', complete: '食材齊全', substitute: '有替代食材', equipment: '器具不適用' })[filter];
+}
+
+function hasAvailableIngredientSubstitute(recipe) {
+  return (recipe.missing_ingredients || []).some((item) =>
+    (item.available_substitutes || []).some((substitute) => substitute.available));
 }
 
 function filteredResults() {
   return state.results.filter((recipe) => {
     if (state.resultFilter === 'complete') return recipe.ingredients_complete;
+    if (state.resultFilter === 'substitute') return hasAvailableIngredientSubstitute(recipe);
     if (state.resultFilter === 'equipment') return !recipe.equipment_compatible;
     return true;
   });
@@ -363,7 +369,7 @@ function resultCard(recipe, favoriteSlugs) {
 
 function recipeImage(recipe) {
   return recipe.image_path
-    ? `<img class="recipe-photo" src="${escapeHtml(recipe.image_path)}" alt="${escapeHtml(recipe.name)}" loading="lazy">`
+    ? `<img class="recipe-photo" src="${escapeHtml(recipe.image_path)}" alt="${escapeHtml(recipe.name)}" loading="lazy" decoding="async">`
     : `<span class="food-art" aria-hidden="true">${foodEmoji(recipe.name)}</span>`;
 }
 
@@ -374,7 +380,7 @@ function renderResults() {
     <button class="detail-back" data-action="back-search">← 修改搜尋條件</button>
     ${navHeader('STEP 03 · 推薦食譜', '找到這些料理', `依照${state.selectedIngredients.size} 項食材、${state.selectedSeasonings.size} 項調味料與目前器具排序。`)}
     <div class="result-toolbar"><span class="result-count">${recipes.length} 道符合目前篩選</span><span class="sort-label">推薦分數由高至低 ↓</span></div>
-    <div class="filter-strip">${['all', 'complete', 'equipment'].map((filter) => `<button class="filter-chip ${state.resultFilter === filter ? 'active' : ''}" data-result-filter="${filter}">${filterLabel(filter)}</button>`).join('')}</div>
+    <div class="filter-strip">${['all', 'complete', 'substitute', 'equipment'].map((filter) => `<button class="filter-chip ${state.resultFilter === filter ? 'active' : ''}" data-result-filter="${filter}">${filterLabel(filter)}</button>`).join('')}</div>
     <div class="recipe-list">${recipes.length ? recipes.map((recipe) => resultCard(recipe, favoriteSlugs)).join('') : `
       <div class="empty-state"><div class="empty-icon">🍲</div><h3>目前沒有符合條件的食譜</h3><p>可以調整已選食材、調味料、料理類型或結果篩選，再試一次。</p><button class="secondary-button" data-action="back-search">調整搜尋條件</button></div>
     `}</div>
