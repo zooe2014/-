@@ -94,7 +94,7 @@ CREATE TABLE IF NOT EXISTS recipes (
     cuisine_label TEXT,
     description TEXT NOT NULL,
     cook_time_min INTEGER CHECK (cook_time_min IS NULL OR cook_time_min > 0),
-    base_servings INTEGER CHECK (base_servings IS NULL OR base_servings > 0),
+    base_servings REAL CHECK (base_servings IS NULL OR base_servings > 0),
     base_servings_text TEXT,
     source_name TEXT,
     source_url TEXT,

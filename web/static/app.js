@@ -477,7 +477,7 @@ function renderDetail() {
     `).join('')}
     <section class="detail-section">
       <h2>食材準備 <small>${match.ingredients_complete ? '必要食材齊全' : '缺料已標示'}</small></h2>
-      ${match.requested_servings == null ? '' : `<p class="helper-text">食材用量依 ${match.requested_servings} 人份換算；同時保留原食譜用量供參考。</p>`}
+      ${match.requested_servings == null ? '' : `<p class="helper-text">食材用量依 ${match.requested_servings} 人份換算${recipe.base_servings_text && /[～~〜–—-]/.test(recipe.base_servings_text) ? '（原食譜份數為範圍，按中間值估算）' : ''}；同時保留原食譜用量供參考。</p>`}
       ${ingredients.map((item) => {
         const missing = missingById.get(item.ingredient_id);
         const status = !missing ? '<span class="mini-tag">手邊有</span>' : item.is_required ? '<span class="mini-tag red">必要 · 缺少</span>' : '<span class="mini-tag gold">可省略 · 缺少</span>';
@@ -537,21 +537,22 @@ function render() {
 }
 
 async function refreshFavorites() {
-  const [favorites, folders] = await Promise.all([
-    api('/favorites'),
-    api('/folders'),
-  ]);
-  state.favorites = favorites.favorites;
-  state.folders = folders.folders;
+  const library = await api('/library');
+  state.favorites = library.favorites;
+  state.folders = library.folders;
 }
 
 async function loadUserData() {
   try {
-    const data = await api('/bootstrap');
+    const [data, library] = await Promise.all([
+      api('/bootstrap'),
+      api('/library'),
+    ]);
     state.bootstrap = data;
     state.settings = { ...data.settings, equipment_ids: data.equipment_ids };
     state.servings = data.settings.default_servings;
-    await refreshFavorites();
+    state.favorites = library.favorites;
+    state.folders = library.folders;
     render();
   } catch (error) {
     root.innerHTML = `<div class="error-card">無法載入資料：${escapeHtml(error.message)}<br><br>請在專案根目錄執行 <code>python web/server.py</code> 後重新整理。</div>`;
@@ -614,7 +615,6 @@ async function runSearch() {
     state.previousPage = 'search';
     state.page = 'results';
     recordPageState();
-    await refreshFavorites();
     render();
   } catch (error) {
     toast(error.message);
@@ -828,6 +828,7 @@ async function saveSettings() {
       }),
     });
     state.bootstrap.settings = { ...state.settings };
+    state.servings = state.settings.default_servings;
     if (hint) hint.textContent = '設定已儲存，搜尋時會自動套用。';
     toast('個人設定已儲存');
   } catch (error) {

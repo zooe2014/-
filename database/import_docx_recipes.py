@@ -49,7 +49,7 @@ def _ensure_schema(db: sqlite3.Connection) -> None:
             id INTEGER PRIMARY KEY, slug TEXT NOT NULL UNIQUE, name TEXT NOT NULL UNIQUE,
             cuisine_type TEXT NOT NULL CHECK(cuisine_type IN ('taiwanese','japanese','korean','western','chinese','dessert','other')),
             cuisine_label TEXT, description TEXT NOT NULL, cook_time_min INTEGER CHECK(cook_time_min IS NULL OR cook_time_min>0),
-            base_servings INTEGER CHECK(base_servings IS NULL OR base_servings>0), base_servings_text TEXT,
+            base_servings REAL CHECK(base_servings IS NULL OR base_servings>0), base_servings_text TEXT,
             source_name TEXT, source_url TEXT, source_license TEXT, image_path TEXT,
             created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)""")
         columns = ["id","slug","name","cuisine_type","description","cook_time_min","base_servings","source_name","source_url","source_license","image_path","created_at"]
@@ -294,9 +294,21 @@ def _save_seasoning(db: sqlite3.Connection, recipe_id: int, seasoning_id: int, v
     db.execute("UPDATE recipe_seasonings SET quantity_value=NULL,quantity_text=?,unit='as_needed' WHERE recipe_id=? AND seasoning_id=?",(combined,recipe_id,seasoning_id))
 
 
-def _servings(text: str) -> int | None:
-    m = re.fullmatch(r"\s*(\d+)\s*人(?:份)?\s*", text)
-    return int(m.group(1)) if m else None
+def _servings(text: str) -> int | float | None:
+    # Preserve source text separately. A range of people-servings uses its
+    # midpoint as an explicitly approximate scaling basis; unit yields are not
+    # interpreted as people-servings.
+    m = re.fullmatch(
+        r"\s*(?:約|大約|約為|大約為)?\s*(\d+)"
+        r"(?:\s*[～~〜–—-]\s*(\d+))?\s*(?:人\s*份|人|份)"
+        r"(?:\s*[（(][^）)]*[）)])?\s*",
+        text,
+    )
+    if not m:
+        return None
+    low = int(m.group(1))
+    high = int(m.group(2)) if m.group(2) else low
+    return (low + high) / 2 if high != low else low
 
 
 def import_recipes(db: sqlite3.Connection) -> int:

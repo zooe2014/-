@@ -17,6 +17,7 @@ DB_PATH = ROOT / "data" / "菜就多煉.sqlite3"
 SCHEMA_PATH = Path(__file__).with_name("schema.sql")
 SEED_PATH = Path(__file__).with_name("seed.sql")
 RECIPE_IMAGES_PATH = Path(__file__).with_name("recipe_images.sql")
+RECIPE_SERVINGS_PATH = Path(__file__).with_name("recipe_servings.sql")
 
 
 def main() -> None:
@@ -44,6 +45,7 @@ def main() -> None:
         import_docx_recipes(connection)
         import_docx_substitutions(connection)
         connection.executescript(RECIPE_IMAGES_PATH.read_text(encoding="utf-8"))
+        connection.executescript(RECIPE_SERVINGS_PATH.read_text(encoding="utf-8"))
         for recipe_id, image_path in connection.execute(
             "SELECT id, image_path FROM recipes WHERE image_path IS NOT NULL"
         ).fetchall():

@@ -84,6 +84,12 @@ class RecipeMatcher:
     def __init__(self, connection: sqlite3.Connection):
         self.connection = connection
         self.connection.row_factory = sqlite3.Row
+        self._ingredient_rows_by_recipe: dict[int, list[sqlite3.Row]] | None = None
+        self._seasoning_rows_by_recipe: dict[int, list[sqlite3.Row]] | None = None
+        self._equipment_rows_by_recipe: dict[int, list[sqlite3.Row]] | None = None
+        self._global_substitutes_by_ingredient: dict[int, list[sqlite3.Row]] | None = None
+        self._recipe_substitutes_by_ingredient: dict[tuple[int, int], list[sqlite3.Row]] | None = None
+        self._seasoning_substitutes_by_recipe: dict[tuple[int, int], list[sqlite3.Row]] | None = None
 
     @classmethod
     def from_path(cls, path: str | Path) -> "RecipeMatcher":
@@ -151,6 +157,7 @@ class RecipeMatcher:
         if type(selected_spicy) is not bool:
             raise ValueError("eats_spicy must be a bool")
 
+        self._load_match_indexes()
         recipe_rows = self.connection.execute(
             "SELECT * FROM recipes WHERE (? = 'any' OR cuisine_type = ?) ORDER BY id",
             (cuisine_filter, cuisine_filter),
@@ -158,7 +165,7 @@ class RecipeMatcher:
         recipes: list[dict[str, object]] = []
 
         for recipe in recipe_rows:
-            base_servings = int(recipe["base_servings"]) if recipe["base_servings"] is not None else None
+            base_servings = Decimal(str(recipe["base_servings"])) if recipe["base_servings"] is not None else None
             target_servings = (
                 (servings if servings is not None else int(preferences["default_servings"] or base_servings))
                 if base_servings is not None else None
@@ -192,6 +199,70 @@ class RecipeMatcher:
             )
         )
         return recipes
+
+    def _load_match_indexes(self) -> None:
+        """Load recipe inputs and substitution/equipment maps in a few queries."""
+        if self._ingredient_rows_by_recipe is None:
+            self._ingredient_rows_by_recipe = defaultdict(list)
+            for row in self.connection.execute(
+                """SELECT ri.*, i.name, i.aliases_json
+                   FROM recipe_ingredients ri JOIN ingredients i ON i.id=ri.ingredient_id
+                   ORDER BY ri.recipe_id, ri.is_primary DESC, i.name"""
+            ):
+                self._ingredient_rows_by_recipe[int(row["recipe_id"])].append(row)
+
+        if self._seasoning_rows_by_recipe is None:
+            self._seasoning_rows_by_recipe = defaultdict(list)
+            for row in self.connection.execute(
+                """SELECT rs.*, s.name, s.is_spicy, s.grams_per_ml, s.density_quality
+                   FROM recipe_seasonings rs JOIN seasonings s ON s.id=rs.seasoning_id
+                   ORDER BY rs.recipe_id, s.name"""
+            ):
+                self._seasoning_rows_by_recipe[int(row["recipe_id"])].append(row)
+
+        if self._equipment_rows_by_recipe is None:
+            self._equipment_rows_by_recipe = defaultdict(list)
+            for row in self.connection.execute(
+                """SELECT re.recipe_id, re.requirement_group, e.id, e.name
+                   FROM recipe_equipment re JOIN equipment e ON e.id=re.equipment_id
+                   ORDER BY re.recipe_id, re.requirement_group, e.name"""
+            ):
+                self._equipment_rows_by_recipe[int(row["recipe_id"])].append(row)
+
+        if self._global_substitutes_by_ingredient is None:
+            self._global_substitutes_by_ingredient = defaultdict(list)
+            for row in self.connection.execute(
+                """SELECT sub.source_ingredient_id, sub.substitute_ingredient_id AS id, i.name,
+                          sub.usage_note, sub.cooking_adjustment
+                   FROM ingredient_substitutions sub
+                   JOIN ingredients i ON i.id=sub.substitute_ingredient_id
+                   ORDER BY sub.source_ingredient_id, i.name"""
+            ):
+                self._global_substitutes_by_ingredient[int(row["source_ingredient_id"])].append(row)
+
+        if self._recipe_substitutes_by_ingredient is None:
+            self._recipe_substitutes_by_ingredient = defaultdict(list)
+            for row in self.connection.execute(
+                """SELECT sub.recipe_id, sub.source_ingredient_id, sub.substitute_ingredient_id AS id,
+                          i.name, sub.usage_note, sub.cooking_adjustment
+                   FROM recipe_ingredient_substitutions sub
+                   JOIN ingredients i ON i.id=sub.substitute_ingredient_id
+                   ORDER BY sub.recipe_id, sub.source_ingredient_id, i.name"""
+            ):
+                key = (int(row["recipe_id"]), int(row["source_ingredient_id"]))
+                self._recipe_substitutes_by_ingredient[key].append(row)
+
+        if self._seasoning_substitutes_by_recipe is None:
+            self._seasoning_substitutes_by_recipe = defaultdict(list)
+            for row in self.connection.execute(
+                """SELECT sub.recipe_id, sub.source_seasoning_id, sub.substitute_seasoning_id AS id,
+                          s.name, sub.usage_note, sub.cooking_adjustment
+                   FROM recipe_seasoning_substitutions sub
+                   JOIN seasonings s ON s.id=sub.substitute_seasoning_id
+                   ORDER BY sub.recipe_id, sub.source_seasoning_id, s.name"""
+            ):
+                key = (int(row["recipe_id"]), int(row["source_seasoning_id"]))
+                self._seasoning_substitutes_by_recipe[key].append(row)
 
     def _load_preferences(self, user_id: str | None) -> dict[str, object]:
         defaults: dict[str, object] = {
@@ -240,18 +311,8 @@ class RecipeMatcher:
         servings: int | None,
     ) -> dict[str, object]:
         recipe_id = int(recipe["id"])
-        ingredient_rows = self.connection.execute(
-            """SELECT ri.*, i.name, i.aliases_json
-               FROM recipe_ingredients ri JOIN ingredients i ON i.id = ri.ingredient_id
-               WHERE ri.recipe_id = ? ORDER BY ri.is_primary DESC, i.name""",
-            (recipe_id,),
-        ).fetchall()
-        seasoning_rows = self.connection.execute(
-            """SELECT rs.*, s.name, s.is_spicy, s.grams_per_ml, s.density_quality
-               FROM recipe_seasonings rs JOIN seasonings s ON s.id = rs.seasoning_id
-               WHERE rs.recipe_id = ? ORDER BY s.name""",
-            (recipe_id,),
-        ).fetchall()
+        ingredient_rows = self._ingredient_rows_by_recipe.get(recipe_id, [])
+        seasoning_rows = self._seasoning_rows_by_recipe.get(recipe_id, [])
 
         exact_ingredient_ids: set[int] = set()
         matched_selected_ingredients: list[dict[str, str]] = []
@@ -321,7 +382,7 @@ class RecipeMatcher:
         adjusted_seasonings: list[dict[str, object]] = []
         taste_factor = _TASTE_FACTORS[taste_level]
         serving_factor = (
-            Decimal(servings) / Decimal(int(recipe["base_servings"]))
+            Decimal(servings) / Decimal(str(recipe["base_servings"]))
             if recipe["base_servings"] is not None and servings is not None
             else Decimal("1")
         )
@@ -433,7 +494,11 @@ class RecipeMatcher:
             "image_path": recipe["image_path"] if "image_path" in recipe.keys() else None,
             "cook_time_min": int(recipe["cook_time_min"]) if recipe["cook_time_min"] is not None else None,
             "base_servings_text": recipe["base_servings_text"] if "base_servings_text" in recipe.keys() else None,
-            "base_servings": int(recipe["base_servings"]) if recipe["base_servings"] is not None else None,
+            "base_servings": (
+                int(recipe["base_servings"])
+                if recipe["base_servings"] is not None and Decimal(str(recipe["base_servings"])).to_integral_value() == Decimal(str(recipe["base_servings"]))
+                else float(recipe["base_servings"]) if recipe["base_servings"] is not None else None
+            ),
             "requested_servings": servings,
             "score": float(score),
             "score_breakdown": {
@@ -466,22 +531,8 @@ class RecipeMatcher:
         }
 
     def _substitutes_for(self, recipe_id: int, ingredient_id: int, available_ids: set[int]) -> list[dict[str, object]]:
-        rows = self.connection.execute(
-            """SELECT sub.substitute_ingredient_id AS id, i.name,
-                      sub.usage_note, sub.cooking_adjustment
-               FROM ingredient_substitutions sub
-               JOIN ingredients i ON i.id = sub.substitute_ingredient_id
-               WHERE sub.source_ingredient_id = ? ORDER BY i.name""",
-            (ingredient_id,),
-        ).fetchall()
-        scoped_rows = self.connection.execute(
-            """SELECT sub.substitute_ingredient_id AS id, i.name,
-                      sub.usage_note, sub.cooking_adjustment
-               FROM recipe_ingredient_substitutions sub
-               JOIN ingredients i ON i.id = sub.substitute_ingredient_id
-               WHERE sub.recipe_id=? AND sub.source_ingredient_id=? ORDER BY i.name""",
-            (recipe_id, ingredient_id),
-        ).fetchall()
+        rows = self._global_substitutes_by_ingredient.get(ingredient_id, [])
+        scoped_rows = self._recipe_substitutes_by_ingredient.get((recipe_id, ingredient_id), [])
         by_id = {int(row["id"]): row for row in [*rows, *scoped_rows]}
         return [
             {
@@ -495,14 +546,7 @@ class RecipeMatcher:
         ]
 
     def _seasoning_substitutes_for(self, recipe_id: int, seasoning_id: int, available_ids: set[int]) -> list[dict[str, object]]:
-        rows = self.connection.execute(
-            """SELECT sub.substitute_seasoning_id AS id, s.name,
-                      sub.usage_note, sub.cooking_adjustment
-               FROM recipe_seasoning_substitutions sub
-               JOIN seasonings s ON s.id = sub.substitute_seasoning_id
-               WHERE sub.recipe_id=? AND sub.source_seasoning_id=? ORDER BY s.name""",
-            (recipe_id, seasoning_id),
-        ).fetchall()
+        rows = self._seasoning_substitutes_by_recipe.get((recipe_id, seasoning_id), [])
         return [
             {
                 "id": int(row["id"]),
@@ -515,12 +559,7 @@ class RecipeMatcher:
         ]
 
     def _equipment_status(self, recipe_id: int, available_ids: set[int]) -> dict[str, object]:
-        rows = self.connection.execute(
-            """SELECT re.requirement_group, e.id, e.name
-               FROM recipe_equipment re JOIN equipment e ON e.id = re.equipment_id
-               WHERE re.recipe_id = ? ORDER BY re.requirement_group, e.name""",
-            (recipe_id,),
-        ).fetchall()
+        rows = self._equipment_rows_by_recipe.get(recipe_id, [])
         groups: dict[int, list[sqlite3.Row]] = defaultdict(list)
         for row in rows:
             groups[int(row["requirement_group"])].append(row)

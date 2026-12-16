@@ -51,17 +51,34 @@ def scaled_ingredient_quantity(
         return None, None
     try:
         raw_text = str(quantity_text).strip() if quantity_text is not None else ""
-        match = re.match(r"^\s*(\d+(?:\.\d+)?|\d+\s*/\s*\d+)\s*(.*?)\s*$", raw_text)
+        number = r"(?:\d+\s*/\s*\d+|\d+(?:\.\d+)?)"
+        range_match = re.match(
+            rf"^\s*({number})\s*(~|～|〜|–|—|-|至|到)\s*({number})\s*(.*?)\s*$",
+            raw_text,
+        )
+        factor = Decimal(str(requested_servings)) / Decimal(str(base_servings))
+
+        def parse_amount(value: str) -> Decimal:
+            if "/" in value:
+                numerator, denominator = value.split("/", 1)
+                return Decimal(numerator.strip()) / Decimal(denominator.strip())
+            return Decimal(value)
+
+        def format_amount(value: Decimal) -> str:
+            return format(value.quantize(Decimal("0.001"), rounding=ROUND_HALF_UP).normalize(), "f")
+
+        if range_match:
+            low = format_amount(parse_amount(range_match.group(1)) * factor)
+            high = format_amount(parse_amount(range_match.group(3)) * factor)
+            return None, f"{low}{range_match.group(2)}{high}{range_match.group(4)}"
+
+        match = re.match(rf"^\s*({number})\s*(.*?)\s*$", raw_text)
+        if match and re.match(r"\s*(?:~|～|〜|–|—|-|至|到)", match.group(2)):
+            return None, None
         raw = match.group(1) if match else str(quantity).strip() if quantity is not None else ""
         if not raw:
             return None, None
-        if "/" in raw:
-            numerator, denominator = raw.split("/", 1)
-            amount = Decimal(numerator.strip()) / Decimal(denominator.strip())
-        else:
-            amount = Decimal(raw)
-        scaled = amount * Decimal(str(requested_servings)) / Decimal(str(base_servings))
-        formatted = format(scaled.quantize(Decimal("0.001"), rounding=ROUND_HALF_UP).normalize(), "f")
+        formatted = format_amount(parse_amount(raw) * factor)
         return formatted, f"{formatted}{match.group(2)}" if match else None
     except (InvalidOperation, ValueError, ZeroDivisionError):
         return None, None
@@ -328,6 +345,8 @@ class RecipeHandler(SimpleHTTPRequestHandler):
             self.send_json({"error": "請先登入"}, 401)
         elif path == "/api/bootstrap":
             self.get_bootstrap(user_id)
+        elif path == "/api/library":
+            self.get_library(user_id)
         elif path == "/api/favorites":
             self.get_favorites(user_id, query.get("folder_id", [None])[0])
         elif path == "/api/folders":
@@ -598,6 +617,53 @@ class RecipeHandler(SimpleHTTPRequestHandler):
                 (user_id,),
             )]
         self.send_json({"folders": folders})
+
+    def get_library(self, user_id: str) -> None:
+        if CLOUD_STORE is not None:
+            library = CLOUD_STORE.get_library(user_id)
+            stored = library["favorites"]
+            folders = library["folders"]
+            if not stored:
+                self.send_json({"favorites": [], "folders": folders})
+                return
+            slugs = [item["recipe_slug"] for item in stored]
+            placeholders = ",".join("?" for _ in slugs)
+            with connect_db() as connection:
+                rows = connection.execute(
+                    f"""SELECT id,slug,name,cuisine_type,cuisine_label,description,cook_time_min,
+                               base_servings,base_servings_text,image_path
+                        FROM recipes WHERE slug IN ({placeholders})""",
+                    slugs,
+                ).fetchall()
+            recipes = {row["slug"]: dict(row) for row in rows}
+            favorites = [
+                {
+                    **recipes[item["recipe_slug"]],
+                    "folder_id": item["folder_id"],
+                    "folder_name": item["folder_name"],
+                }
+                for item in stored if item["recipe_slug"] in recipes
+            ]
+            self.send_json({"favorites": favorites, "folders": folders})
+            return
+        with connect_db() as connection:
+            require_user(connection, user_id)
+            favorites = [dict(row) for row in connection.execute(
+                """SELECT r.id,r.slug,r.name,r.cuisine_type,r.cuisine_label,r.description,
+                          r.cook_time_min,r.base_servings,r.base_servings_text,r.image_path,
+                          rf.folder_id,ff.name AS folder_name
+                   FROM recipe_favorites rf JOIN recipes r ON r.id=rf.recipe_id
+                   LEFT JOIN favorite_folders ff ON ff.id=rf.folder_id
+                   WHERE rf.user_id=? ORDER BY rf.created_at DESC,r.name""",
+                (user_id,),
+            )]
+            folders = [dict(row) for row in connection.execute(
+                """SELECT ff.id,ff.name,COUNT(rf.recipe_id) AS recipe_count
+                   FROM favorite_folders ff LEFT JOIN recipe_favorites rf ON rf.folder_id=ff.id
+                   WHERE ff.user_id=? GROUP BY ff.id ORDER BY ff.id""",
+                (user_id,),
+            )]
+        self.send_json({"favorites": favorites, "folders": folders})
 
     def get_favorites(self, user_id: str, folder_id_value: str | None) -> None:
         if CLOUD_STORE is not None:

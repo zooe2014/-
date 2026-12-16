@@ -121,7 +121,6 @@ class CloudStore:
     def session_user_id(self, token: str) -> str | None:
         with self.connect() as connection:
             now = int(time.time())
-            connection.execute("DELETE FROM recipe_sessions WHERE expires_at <= %s", (now,))
             row = connection.execute(
                 "SELECT user_id FROM recipe_sessions WHERE token_hash=%s AND expires_at>%s",
                 (hash_session_token(token), now),
@@ -217,6 +216,26 @@ class CloudStore:
         with self.connect() as connection:
             rows = connection.execute(sql, parameters).fetchall()
         return [dict(row) for row in rows]
+
+    def get_library(self, user_id: str) -> dict[str, list[dict[str, Any]]]:
+        """Fetch a user's favorites and folders over one database connection."""
+        with self.connect() as connection:
+            folder_rows = connection.execute(
+                """SELECT ff.id,ff.name,COUNT(rf.recipe_slug) AS recipe_count
+                   FROM recipe_favorite_folders ff LEFT JOIN recipe_favorites rf ON rf.folder_id=ff.id
+                   WHERE ff.user_id=%s GROUP BY ff.id,ff.name ORDER BY ff.id""",
+                (user_id,),
+            ).fetchall()
+            favorite_rows = connection.execute(
+                """SELECT rf.recipe_slug,rf.folder_id,ff.name AS folder_name
+                   FROM recipe_favorites rf LEFT JOIN recipe_favorite_folders ff ON ff.id=rf.folder_id
+                   WHERE rf.user_id=%s ORDER BY rf.created_at DESC,rf.recipe_slug""",
+                (user_id,),
+            ).fetchall()
+        return {
+            "folders": [dict(row) for row in folder_rows],
+            "favorites": [dict(row) for row in favorite_rows],
+        }
 
     def create_folder(self, user_id: str, name: str) -> int:
         try:

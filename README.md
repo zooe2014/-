@@ -26,6 +26,8 @@ WHERE slug = 'tomato-egg';
 
 執行 `python database/import_user_recipes.py` 可安全匯入使用者整理的九道食譜；新建資料庫時也會自動匯入。未註明份數的食譜會保留原始用量，不按個人預設人數換算。原始資料未提供來源網址，資料庫會標示此限制。蒜香地瓜葉因目前只有名稱、沒有食材與步驟，未建立可供比對的食譜資料。
 
+食譜的份數換算基準使用 `recipes.base_servings`；原始產量描述保留在 `base_servings_text`。使用者指定的換算基準集中記錄在 `database/recipe_servings.sql`，建置資料庫時會在食譜匯入後套用。
+
 使用者提供的料理限定替代建議整理在 `database/user_recipe_substitutions.json`，由 `database/import_docx_substitutions.py` 匯入；建置資料庫時會在食譜匯入後自動套用。含多項原食材或組合替代的建議不會被拆開匯入，以免顯示不正確的替代關係。
 
 ## 使用者帳號

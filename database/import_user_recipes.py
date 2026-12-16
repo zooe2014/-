@@ -51,7 +51,7 @@ def migrate_nullable_servings(db: sqlite3.Connection) -> None:
         id INTEGER PRIMARY KEY, slug TEXT NOT NULL UNIQUE, name TEXT NOT NULL UNIQUE,
         cuisine_type TEXT NOT NULL CHECK (cuisine_type IN ('taiwanese', 'japanese', 'korean', 'western', 'chinese','dessert','other')),
         cuisine_label TEXT, description TEXT NOT NULL, cook_time_min INTEGER CHECK (cook_time_min IS NULL OR cook_time_min > 0),
-        base_servings INTEGER CHECK (base_servings IS NULL OR base_servings > 0),
+        base_servings REAL CHECK (base_servings IS NULL OR base_servings > 0),
         base_servings_text TEXT, source_name TEXT, source_url TEXT, source_license TEXT, image_path TEXT,
         created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     )""")
