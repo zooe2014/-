@@ -19,6 +19,7 @@ from __future__ import annotations
 import sqlite3
 from collections import defaultdict
 from decimal import Decimal, ROUND_HALF_UP
+from math import log
 from pathlib import Path
 from typing import Iterable
 _TASTE_FACTORS = {
@@ -78,7 +79,12 @@ class RecipeMatcher:
     * equipment: 20 points when every required equipment group is satisfied.
 
     Each equipment group accepts any one of its listed devices. All groups
-    must be satisfied for an equipment-compatible recipe.
+    must be satisfied for an equipment-compatible recipe. When ingredients
+    are selected, ordering favors matches to less common selected ingredients,
+    then the number of distinct selected ingredients, primary ingredients,
+    exact matches, and the share of required ingredients already available.
+    The 100-point score is a separate summary of recipe readiness and is used
+    after relevance.
     """
 
     def __init__(self, connection: sqlite3.Connection):
@@ -118,7 +124,7 @@ class RecipeMatcher:
         taste_level: str | None = None,
         eats_spicy: bool | None = None,
     ) -> list[dict[str, object]]:
-        """Return relevant cuisine-matching recipes, best score first.
+        """Return relevant cuisine-matching recipes, most pantry-relevant first.
 
         When ``available_equipment_ids`` is omitted and ``user_id`` is given,
         the user's saved equipment is used. An explicit empty iterable means
@@ -163,6 +169,17 @@ class RecipeMatcher:
             (cuisine_filter, cuisine_filter),
         ).fetchall()
         recipes: list[dict[str, object]] = []
+        scoped_recipe_ids = {int(row["id"]) for row in recipe_rows}
+        ingredient_recipe_frequency: dict[int, int] = defaultdict(int)
+        for recipe_id, rows in self._ingredient_rows_by_recipe.items():
+            if recipe_id in scoped_recipe_ids:
+                for ingredient_id in {int(row["ingredient_id"]) for row in rows}:
+                    ingredient_recipe_frequency[ingredient_id] += 1
+        recipe_scope_size = len(scoped_recipe_ids)
+        ingredient_relevance_weights = {
+            ingredient_id: 1 + log((recipe_scope_size + 1) / (frequency + 1))
+            for ingredient_id, frequency in ingredient_recipe_frequency.items()
+        }
 
         for recipe in recipe_rows:
             base_servings = Decimal(str(recipe["base_servings"])) if recipe["base_servings"] is not None else None
@@ -186,18 +203,49 @@ class RecipeMatcher:
                 continue
             if not selected_ingredient_ids and seasoning_ids and not result["matched_selected_seasonings"]:
                 continue
+            result["selected_ingredient_relevance"] = sum(
+                ingredient_relevance_weights.get(int(item["available_id"]), 1.0)
+                * (1.15 if bool(item["primary"]) else 1.0)
+                * (1.0 if item["match_type"] == "exact" else 0.75)
+                for item in result["matched_selected_ingredients"]
+            )
             recipes.append(result)
 
-        recipes.sort(
-            key=lambda item: (
-                -float(item["score"]),
-                -len(item["matched_selected_ingredients"]),
-                not bool(item["ingredients_complete"]),
-                -int(item["required_seasonings_matched"]),
-                int(item["cook_time_min"]) if item["cook_time_min"] is not None else 10**9,
-                int(item["id"]),
+        if selected_ingredient_ids:
+            recipes.sort(
+                key=lambda item: (
+                    -float(item["selected_ingredient_relevance"]),
+                    -int(item["selected_ingredient_match_count"]),
+                    -int(item["primary_selected_ingredient_match_count"]),
+                    -int(item["exact_selected_ingredient_match_count"]),
+                    -float(item["required_ingredient_coverage"]),
+                    int(item["required_ingredients_missing"]),
+                    -float(item["score"]),
+                    -int(item["required_seasonings_matched"]),
+                    int(item["cook_time_min"]) if item["cook_time_min"] is not None else 10**9,
+                    int(item["id"]),
+                )
             )
-        )
+        elif seasoning_ids:
+            recipes.sort(
+                key=lambda item: (
+                    -len(item["matched_selected_seasonings"]),
+                    -float(item["score"]),
+                    not bool(item["ingredients_complete"]),
+                    int(item["cook_time_min"]) if item["cook_time_min"] is not None else 10**9,
+                    int(item["id"]),
+                )
+            )
+        else:
+            recipes.sort(
+                key=lambda item: (
+                    -float(item["score"]),
+                    not bool(item["ingredients_complete"]),
+                    -int(item["required_seasonings_matched"]),
+                    int(item["cook_time_min"]) if item["cook_time_min"] is not None else 10**9,
+                    int(item["id"]),
+                )
+            )
         return recipes
 
     def _load_match_indexes(self) -> None:
@@ -315,7 +363,7 @@ class RecipeMatcher:
         seasoning_rows = self._seasoning_rows_by_recipe.get(recipe_id, [])
 
         exact_ingredient_ids: set[int] = set()
-        matched_selected_ingredients: list[dict[str, str]] = []
+        matched_selected_ingredients: list[dict[str, object]] = []
         matched_selected_substitutions: list[dict[str, str]] = []
         missing_ingredients: list[dict[str, object]] = []
         required_ingredient_count = 0
@@ -334,9 +382,11 @@ class RecipeMatcher:
                 if ingredient_id in selected_ingredient_ids:
                     matched_selected_ingredients.append(
                         {
+                            "available_id": ingredient_id,
                             "available_name": str(row["name"]),
                             "recipe_ingredient": str(row["name"]),
                             "match_type": "exact",
+                            "primary": bool(row["is_primary"]),
                         }
                     )
                 if required:
@@ -349,9 +399,11 @@ class RecipeMatcher:
                 if bool(alternative["available"]) and int(alternative["id"]) in selected_ingredient_ids:
                     matched_selected_substitutions.append(
                         {
+                            "available_id": int(alternative["id"]),
                             "available_name": str(alternative["name"]),
                             "recipe_ingredient": str(row["name"]),
                             "match_type": "registered_substitute",
+                            "primary": bool(row["is_primary"]),
                         }
                     )
             if required:
@@ -469,6 +521,27 @@ class RecipeMatcher:
             else Decimal("20")
         )
         equipment_score = Decimal("20") if equipment["compatible"] else Decimal("0")
+        selected_matches_by_id: dict[int, dict[str, object]] = {}
+        for selected_match in [*matched_selected_ingredients, *matched_selected_substitutions]:
+            selected_id = int(selected_match["available_id"])
+            previous = selected_matches_by_id.get(selected_id)
+            if previous is None or (
+                bool(selected_match["primary"]) and not bool(previous["primary"])
+            ):
+                selected_matches_by_id[selected_id] = selected_match
+        exact_selected_ids = {
+            int(item["available_id"])
+            for item in matched_selected_ingredients
+            if item["match_type"] == "exact"
+        }
+        primary_selected_ids = {
+            selected_id for selected_id, item in selected_matches_by_id.items()
+            if bool(item["primary"])
+        }
+        required_ingredient_coverage = (
+            required_ingredient_credit / Decimal(required_ingredient_count)
+            if required_ingredient_count else Decimal("1")
+        )
         score = (ingredient_score + seasoning_score + equipment_score).quantize(
             Decimal("0.1"), rounding=ROUND_HALF_UP
         )
@@ -501,6 +574,13 @@ class RecipeMatcher:
             ),
             "requested_servings": servings,
             "score": float(score),
+            "selected_ingredient_match_count": len(selected_matches_by_id),
+            "primary_selected_ingredient_match_count": len(primary_selected_ids),
+            "exact_selected_ingredient_match_count": len(exact_selected_ids),
+            "required_ingredient_coverage": float(required_ingredient_coverage),
+            "required_ingredients_missing": sum(
+                1 for item in missing_ingredients if bool(item["required"])
+            ),
             "score_breakdown": {
                 "ingredients": float(ingredient_score.quantize(Decimal("0.1"))),
                 "seasonings": float(seasoning_score.quantize(Decimal("0.1"))),
