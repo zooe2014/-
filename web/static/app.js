@@ -95,9 +95,6 @@ window.addEventListener('popstate', async (event) => {
   state.page = route.page;
   state.previousPage = route.previousPage || 'search';
   state.detailSource = route.detailSource || 'search';
-  if (state.page === 'favorites') {
-    try { await refreshFavorites(); } catch (error) { toast(error.message); }
-  }
   render();
 });
 
@@ -117,7 +114,6 @@ document.querySelector('.bottom-nav').addEventListener('click', async (event) =>
   const button = event.target.closest('[data-nav]');
   if (!button) return;
   navigateTo(button.dataset.nav);
-  if (state.page === 'favorites') await refreshFavorites();
   render();
 });
 
@@ -184,12 +180,11 @@ root.addEventListener('submit', async (event) => {
   state.authError = '';
   const formData = new FormData(form);
   try {
-    await api(state.authMode === 'register' ? '/register' : '/login', {
+    const session = await api(state.authMode === 'register' ? '/register' : '/login', {
       method: 'POST',
       body: JSON.stringify({ username: formData.get('username'), password: formData.get('password') }),
     });
-    const session = await api('/session');
-    if (!session.authenticated) throw new Error('登入狀態無法確認，請再試一次。');
+    if (!session.authenticated || !session.user) throw new Error('登入狀態無法確認，請再試一次。');
     state.userId = session.user.id;
     state.username = session.user.username;
     state.authError = '';
@@ -647,12 +642,18 @@ async function toggleFavorite(slug) {
   try {
     if (saved) {
       await api(`/favorites/${encodeURIComponent(slug)}`, { method: 'DELETE' });
+      state.favorites = state.favorites.filter((recipe) => recipe.slug !== slug);
+      if (state.detail?.recipe?.slug === slug) state.detail.favorite_folder_id = null;
       toast('已從收藏移除');
     } else {
       await api('/favorites', { method: 'POST', body: JSON.stringify({ recipe_slug: slug, folder_id: null }) });
+      const recipe = state.detail?.recipe?.slug === slug
+        ? state.detail.recipe
+        : state.results.find((item) => item.slug === slug);
+      if (recipe) state.favorites.unshift({ ...recipe, folder_id: null, folder_name: null });
+      if (state.detail?.recipe?.slug === slug) state.detail.favorite_folder_id = null;
       toast('已收藏到未分類');
     }
-    await refreshFavorites();
     render();
   } catch (error) {
     toast(error.message);
@@ -665,7 +666,17 @@ async function moveFavorite(slug, folderValue) {
       method: 'PUT',
       body: JSON.stringify({ recipe_slug: slug, folder_id: folderValue ? Number(folderValue) : null }),
     });
-    await refreshFavorites();
+    const folderId = folderValue ? Number(folderValue) : null;
+    const folder = state.folders.find((item) => item.id === folderId);
+    const favorite = state.favorites.find((item) => item.slug === slug);
+    if (favorite) {
+      favorite.folder_id = folderId;
+      favorite.folder_name = folder?.name || null;
+    }
+    state.folders = state.folders.map((item) => ({
+      ...item,
+      recipe_count: state.favorites.filter((entry) => entry.folder_id === item.id).length,
+    }));
     render();
     toast(folderValue ? '已移動到資料夾' : '已移至未分類');
   } catch (error) {
@@ -739,7 +750,6 @@ root.addEventListener('click', async (event) => {
   const nav = event.target.closest('[data-nav]');
   if (nav) {
     navigateTo(nav.dataset.nav);
-    if (state.page === 'favorites') await refreshFavorites();
     render();
     return;
   }
@@ -840,8 +850,8 @@ async function addFolder() {
   const name = window.prompt('請輸入新的收藏資料夾名稱');
   if (!name) return;
   try {
-    await api('/folders', { method: 'POST', body: JSON.stringify({ name }) });
-    await refreshFavorites();
+    const folder = await api('/folders', { method: 'POST', body: JSON.stringify({ name }) });
+    state.folders.push({ ...folder, recipe_count: 0 });
     renderFavorites();
     toast('收藏資料夾已建立');
   } catch (error) {

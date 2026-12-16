@@ -93,8 +93,8 @@ def connect_auth_db() -> sqlite3.Connection:
 
 def require_user(connection: sqlite3.Connection, user_id: str) -> None:
     if CLOUD_STORE is not None:
-        if CLOUD_STORE.get_account_by_id(user_id) is None:
-            raise ValueError(f"找不到使用者：{user_id}")
+        # Cloud API handlers call this only after validating the signed session
+        # token against recipe_sessions; the session row already has an account FK.
         return
     if connection.execute("SELECT 1 FROM users WHERE id = ?", (user_id,)).fetchone() is None:
         raise ValueError(f"找不到使用者：{user_id}")
@@ -127,6 +127,10 @@ def matcher_user_options(user_id: str) -> tuple[dict[str, object], int | None]:
     if CLOUD_STORE is None:
         return {"user_id": user_id}, None
     profile = CLOUD_STORE.get_profile(user_id)
+    return matcher_options_from_profile(profile)
+
+
+def matcher_options_from_profile(profile: dict[str, object]) -> tuple[dict[str, object], int | None]:
     settings = profile["settings"]
     return {
         "user_id": None,
@@ -221,7 +225,7 @@ class RecipeHandler(SimpleHTTPRequestHandler):
             return
         self.send_json({"authenticated": True, "user": {"id": row["user_id"], "username": row["username"]}})
 
-    def start_session(self, user_id: str) -> None:
+    def start_session(self, user_id: str, username: str) -> None:
         token = new_session_token()
         now = int(time.time())
         if CLOUD_STORE is not None:
@@ -235,7 +239,10 @@ class RecipeHandler(SimpleHTTPRequestHandler):
                 )
         secure = "; Secure" if self.headers.get("X-Forwarded-Proto", "").lower() == "https" else ""
         cookie = f"{SESSION_COOKIE}={token}; Path=/; HttpOnly; SameSite=Strict; Max-Age={SESSION_TTL_SECONDS}{secure}"
-        self.send_json({"authenticated": True}, headers={"Set-Cookie": cookie})
+        self.send_json(
+            {"authenticated": True, "user": {"id": user_id, "username": username}},
+            headers={"Set-Cookie": cookie},
+        )
 
     def post_auth(self, body: dict[str, object], *, register: bool) -> None:
         username = normalize_username(body.get("username"))
@@ -266,7 +273,7 @@ class RecipeHandler(SimpleHTTPRequestHandler):
                 if row is None or not verify_password(password, row["password_salt"], row["password_hash"]):
                     raise ValueError("帳號或密碼不正確")
                 user_id = str(row["user_id"])
-            self.start_session(user_id)
+            self.start_session(user_id, username)
             return
 
         if register:
@@ -310,7 +317,7 @@ class RecipeHandler(SimpleHTTPRequestHandler):
             with connect_db() as connection:
                 if connection.execute("SELECT 1 FROM users WHERE id=?", (user_id,)).fetchone() is None:
                     raise ValueError("這個帳號已被使用")
-        self.start_session(user_id)
+        self.start_session(user_id, username)
 
     def logout(self) -> None:
         user_id = self.authenticated_user_id()
@@ -517,6 +524,7 @@ class RecipeHandler(SimpleHTTPRequestHandler):
     def post_recipe_detail(self, body: dict[str, object], user_id: str) -> None:
         slug = str(body.get("slug", ""))
         favorite_folder_id = None
+        cloud_profile = None
         with connect_db() as connection:
             require_user(connection, user_id)
             recipe = connection.execute("SELECT * FROM recipes WHERE slug = ?", (slug,)).fetchone()
@@ -560,11 +568,16 @@ class RecipeHandler(SimpleHTTPRequestHandler):
                 favorite_folder_id = favorite["folder_id"] if favorite else None
 
         if CLOUD_STORE is not None:
-            favorite_folder_id = CLOUD_STORE.get_favorite_folder(user_id, slug)
+            context = CLOUD_STORE.get_recipe_context(user_id, slug)
+            favorite_folder_id = context["favorite_folder_id"]
+            cloud_profile = context["profile"]
 
         available_ingredients = body.get("ingredient_ids", [item["ingredient_id"] for item in ingredients])
         available_seasonings = body.get("seasoning_ids", [item["seasoning_id"] for item in seasonings])
-        user_options, default_servings = matcher_user_options(user_id)
+        user_options, default_servings = (
+            matcher_options_from_profile(cloud_profile)
+            if cloud_profile is not None else matcher_user_options(user_id)
+        )
         servings = body.get("servings")
         if servings is None and default_servings is not None:
             servings = default_servings

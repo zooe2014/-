@@ -141,19 +141,37 @@ class CloudStore:
 
     def get_profile(self, user_id: str) -> dict[str, Any]:
         with self.connect() as connection:
-            row = connection.execute(
-                "SELECT taste_level,eats_spicy,default_servings FROM recipe_profiles WHERE user_id=%s",
-                (user_id,),
+            return self._profile_from_connection(connection, user_id)
+
+    def get_recipe_context(self, user_id: str, recipe_slug: str) -> dict[str, Any]:
+        """Fetch profile and the recipe's saved folder over one cloud connection."""
+        with self.connect() as connection:
+            profile = self._profile_from_connection(connection, user_id)
+            favorite = connection.execute(
+                "SELECT folder_id FROM recipe_favorites WHERE user_id=%s AND recipe_slug=%s",
+                (user_id, recipe_slug),
             ).fetchone()
-            if row is None:
-                raise ValueError("找不到使用者設定")
-            equipment_ids = [
-                int(item["equipment_id"])
-                for item in connection.execute(
-                    "SELECT equipment_id FROM recipe_user_equipment WHERE user_id=%s ORDER BY equipment_id",
-                    (user_id,),
-                )
-            ]
+        return {
+            "profile": profile,
+            "favorite_folder_id": int(favorite["folder_id"])
+            if favorite and favorite["folder_id"] is not None else None,
+        }
+
+    @staticmethod
+    def _profile_from_connection(connection, user_id: str) -> dict[str, Any]:
+        row = connection.execute(
+            "SELECT taste_level,eats_spicy,default_servings FROM recipe_profiles WHERE user_id=%s",
+            (user_id,),
+        ).fetchone()
+        if row is None:
+            raise ValueError("找不到使用者設定")
+        equipment_ids = [
+            int(item["equipment_id"])
+            for item in connection.execute(
+                "SELECT equipment_id FROM recipe_user_equipment WHERE user_id=%s ORDER BY equipment_id",
+                (user_id,),
+            )
+        ]
         return {
             "settings": {
                 "taste_level": row["taste_level"],
