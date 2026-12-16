@@ -497,7 +497,9 @@ function renderDetail() {
         const warning = !availableValue && chosen !== item.unit ? item.unavailable_conversions[chosen] : '';
         const missing = missingSeasoningById.get(item.id);
         const alternatives = missing?.available_substitutes?.length ? `<span class="ingredient-note">替代：${missing.available_substitutes.map((sub) => `${escapeHtml(sub.name)}${sub.available ? '（手邊有）' : ''}`).join('、')}</span>` : '';
-        const status = !missing ? '<span class="mini-tag">手邊有</span>' : missing.required ? '<span class="mini-tag red">必要 · 缺少</span>' : '<span class="mini-tag gold">可省略 · 缺少</span>';
+        const status = item.omitted_for_preference && !item.available
+          ? '<span class="mini-tag neutral">依設定不加辣</span>'
+          : !missing ? '<span class="mini-tag">手邊有</span>' : missing.required ? '<span class="mini-tag red">必要 · 缺少</span>' : '<span class="mini-tag gold">可省略 · 缺少</span>';
         return `<div class="seasoning-line"><div><span class="ingredient-name">${escapeHtml(item.name)}${item.spicy ? ' 🌶' : ''}</span>${status}${item.omitted_for_preference ? '<span class="ingredient-note">依你的設定不加辣</span>' : ''}${alternatives}${warning ? `<span class="ingredient-note">${escapeHtml(warning)}</span>` : ''}</div><div class="seasoning-amount"><strong>${escapeHtml(amount)}${item.unit === 'as_needed' || item.base_amount == null ? '' : ` ${escapeHtml(displayUnit)}`}</strong>${item.unit === 'as_needed' ? '' : ` <select class="detail-unit-select" data-unit-id="${item.id}" aria-label="${escapeHtml(item.name)}的顯示單位">${units.map(([unit, label]) => `<option value="${unit}" ${chosen === unit ? 'selected' : ''} ${item.equivalents[unit] === undefined ? 'disabled' : ''}>${label}</option>`).join('')}</select>`}</div></div>`;
       }).join('')}
       <p class="helper-text">克數與體積需有該調味料的已確認密度才能互換；資料不足時保留原單位。</p>

@@ -482,6 +482,7 @@ class RecipeMatcher:
                     "base_unit": str(row["unit"]), "amount": row["quantity_text"] or "原文未註明",
                     "unit": str(row["unit"]), "quantity_text": row["quantity_text"],
                     "taste_adjustable": bool(row["taste_adjustable"]), "spicy": is_spicy,
+                    "available": present,
                     "omitted_for_preference": skipped_for_preference,
                     "equivalents": {}, "unavailable_conversions": {},
                 })
@@ -503,6 +504,7 @@ class RecipeMatcher:
                     "unit": unit,
                     "taste_adjustable": bool(row["taste_adjustable"]),
                     "spicy": is_spicy,
+                    "available": present,
                     "omitted_for_preference": skipped_for_preference,
                     "equivalents": self._equivalents(adjusted, unit, row),
                     "unavailable_conversions": self._unavailable_conversions(unit, row),

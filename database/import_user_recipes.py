@@ -164,7 +164,7 @@ def import_recipes(db: sqlite3.Connection) -> int:
         for (slug, unit), qty in merged.items():
             db.execute("INSERT INTO recipe_seasonings(recipe_id,seasoning_id,quantity_value,unit) VALUES(?,?,?,?)",
                        (rid, sea[slug], qty, unit))
-        db.executemany("INSERT INTO recipe_equipment(recipe_id,equipment_id,requirement_group) VALUES(?,?,1)", [(rid, eid) for eid in recipe["equipment"]])
+        db.executemany("INSERT INTO recipe_equipment(recipe_id,equipment_id,requirement_group) VALUES(?,?,?)", [(rid, eid, group) for group, eid in enumerate(recipe["equipment"], 1)])
         db.executemany("INSERT INTO recipe_steps(recipe_id,step_number,instruction) VALUES(?,?,?)",
                        [(rid, n, step) for n, step in enumerate(recipe["steps"], 1)])
         added += 1

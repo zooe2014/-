@@ -137,6 +137,20 @@ def _clean_name(value: str) -> str:
     return name
 
 
+def _equipment_options(lines: list[str]) -> list[tuple[int, str]]:
+    """Return required equipment groups; only explicit OR choices share a group."""
+    result: list[tuple[int, str]] = []
+    group_id = 0
+    for line in lines:
+        for requirement in re.split(r"[、，,]+", line):
+            options = [name.strip() for name in re.split(r"或|／|/", requirement) if name.strip()]
+            if not options:
+                continue
+            group_id += 1
+            result.extend((group_id, name) for name in options)
+    return result
+
+
 def _segments(line: str) -> list[str]:
     clean = unicodedata.normalize("NFKC", line).strip()
     clean = re.sub(r"^[\s•·\-]+", "", clean)
@@ -353,15 +367,12 @@ def import_recipes(db: sqlite3.Connection) -> int:
                         _save_seasoning(db,rid,iid,item_value,quantity_text,item_unit)
                     else:
                         _save_ingredient(db,rid,iid,item_value,quantity_text,item_unit)
-        for line in item.get("equipment_lines",[]):
-            for name in re.split(r"[、，,/或]+",line):
-                name=name.strip()
-                if not name: continue
-                eid=known_equipment.get(name)
-                if eid is None:
-                    db.execute("INSERT OR IGNORE INTO equipment(slug,name,category) VALUES(?,?,?)",(_slug("e",name),name,"appliance" if any(x in name for x in ("烤箱","氣炸鍋","電鍋","微波爐")) else "cookware"))
-                    eid=int(db.execute("SELECT id FROM equipment WHERE name=?",(name,)).fetchone()[0]); known_equipment[name]=eid
-                db.execute("INSERT OR IGNORE INTO recipe_equipment(recipe_id,equipment_id) VALUES(?,?)",(rid,eid))
+        for requirement_group, name in _equipment_options(item.get("equipment_lines", [])):
+            eid=known_equipment.get(name)
+            if eid is None:
+                db.execute("INSERT OR IGNORE INTO equipment(slug,name,category) VALUES(?,?,?)",(_slug("e",name),name,"appliance" if any(x in name for x in ("烤箱","氣炸鍋","電鍋","微波爐")) else "cookware"))
+                eid=int(db.execute("SELECT id FROM equipment WHERE name=?",(name,)).fetchone()[0]); known_equipment[name]=eid
+            db.execute("INSERT OR IGNORE INTO recipe_equipment(recipe_id,equipment_id,requirement_group) VALUES(?,?,?)",(rid,eid,requirement_group))
         for n, step in enumerate(item["steps"],1):
             db.execute("INSERT INTO recipe_steps(recipe_id,step_number,instruction) VALUES(?,?,?)",(rid,n,step))
         imported += 1
