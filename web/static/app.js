@@ -374,7 +374,7 @@ function renderResults() {
   root.innerHTML = `
     <button class="detail-back" data-action="back-search">← 修改搜尋條件</button>
     ${navHeader('STEP 03 · 推薦食譜', '找到這些料理', `依照${state.selectedIngredients.size} 項食材、${state.selectedSeasonings.size} 項調味料與目前器具排序。`)}
-    <div class="result-toolbar"><span class="result-count">${recipes.length} 道符合目前篩選</span><span class="sort-label">${state.selectedIngredients.size ? '依已選食材關聯度及齊全度排序' : state.selectedSeasonings.size ? '優先符合較多已選調味料' : '依整體符合度排序'} ↓</span></div>
+    <div class="result-toolbar"><span class="result-count">${recipes.length} 道符合目前篩選</span><span class="sort-label">依整體符合度由高到低排序 ↓</span></div>
     <div class="filter-strip">${['all', 'complete', 'substitute', 'equipment'].map((filter) => `<button class="filter-chip ${state.resultFilter === filter ? 'active' : ''}" data-result-filter="${filter}">${filterLabel(filter)}</button>`).join('')}</div>
     <div class="recipe-list">${recipes.length ? recipes.map((recipe) => resultCard(recipe, favoriteSlugs)).join('') : `
       <div class="empty-state"><div class="empty-icon">🍲</div><h3>目前沒有符合條件的食譜</h3><p>可以調整已選食材、調味料、料理類型或結果篩選，再試一次。</p><button class="secondary-button" data-action="back-search">調整搜尋條件</button></div>

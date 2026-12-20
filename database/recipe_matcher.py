@@ -79,12 +79,11 @@ class RecipeMatcher:
     * equipment: 20 points when every required equipment group is satisfied.
 
     Each equipment group accepts any one of its listed devices. All groups
-    must be satisfied for an equipment-compatible recipe. When ingredients
-    are selected, ordering favors matches to less common selected ingredients,
+    must be satisfied for an equipment-compatible recipe. Results are ordered
+    by score first. For ties, ordering favors matches to less common selected ingredients,
     then the number of distinct selected ingredients, primary ingredients,
     exact matches, and the share of required ingredients already available.
-    The 100-point score is a separate summary of recipe readiness and is used
-    after relevance.
+    The 100-point score summarizes recipe readiness.
     """
 
     def __init__(self, connection: sqlite3.Connection):
@@ -124,7 +123,7 @@ class RecipeMatcher:
         taste_level: str | None = None,
         eats_spicy: bool | None = None,
     ) -> list[dict[str, object]]:
-        """Return relevant cuisine-matching recipes, most pantry-relevant first.
+        """Return relevant cuisine-matching recipes, highest score first.
 
         When ``available_equipment_ids`` is omitted and ``user_id`` is given,
         the user's saved equipment is used. An explicit empty iterable means
@@ -214,13 +213,13 @@ class RecipeMatcher:
         if selected_ingredient_ids:
             recipes.sort(
                 key=lambda item: (
+                    -float(item["score"]),
                     -float(item["selected_ingredient_relevance"]),
                     -int(item["selected_ingredient_match_count"]),
                     -int(item["primary_selected_ingredient_match_count"]),
                     -int(item["exact_selected_ingredient_match_count"]),
                     -float(item["required_ingredient_coverage"]),
                     int(item["required_ingredients_missing"]),
-                    -float(item["score"]),
                     -int(item["required_seasonings_matched"]),
                     int(item["cook_time_min"]) if item["cook_time_min"] is not None else 10**9,
                     int(item["id"]),
@@ -229,8 +228,8 @@ class RecipeMatcher:
         elif seasoning_ids:
             recipes.sort(
                 key=lambda item: (
-                    -len(item["matched_selected_seasonings"]),
                     -float(item["score"]),
+                    -len(item["matched_selected_seasonings"]),
                     not bool(item["ingredients_complete"]),
                     int(item["cook_time_min"]) if item["cook_time_min"] is not None else 10**9,
                     int(item["id"]),
